@@ -251,6 +251,9 @@ class Score implements Finalizable {
   final Pointer<ismel_score> handle;
   final List<String> partNames;
 
+  /// How many staves a part ever has; 0 for an unknown part.
+  int staffCountOf(int part) => ismel_score_part_staves(handle, part);
+
   int get measureCount => ismel_score_measure_count(handle);
 
   /// In whole notes; 0 for an unknown measure.

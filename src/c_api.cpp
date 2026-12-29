@@ -347,6 +347,12 @@ const char* ismel_score_part_name(const ismel_score* score,
   return parts[static_cast<size_t>(part)].name.c_str();
 }
 
+int32_t ismel_score_part_staves(const ismel_score* score, int32_t part) {
+  const auto& parts = score->score.parts();
+  if (part < 0 || part >= i(parts.size())) return 0;
+  return parts[static_cast<size_t>(part)].staffCount();
+}
+
 int32_t ismel_score_measure_count(const ismel_score* score) {
   return i(score->score.measureLengths().size());
 }

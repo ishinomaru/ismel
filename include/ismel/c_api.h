@@ -59,6 +59,9 @@ ISMEL_API int32_t ismel_score_part_count(const ismel_score* score);
 /* Good until the score is edited or freed. Empty for an unknown part. */
 ISMEL_API const char* ismel_score_part_name(const ismel_score* score,
                                             int32_t part);
+/* How many staves it ever has; 0 for an unknown part. */
+ISMEL_API int32_t ismel_score_part_staves(const ismel_score* score,
+                                          int32_t part);
 ISMEL_API int32_t ismel_score_measure_count(const ismel_score* score);
 /* In whole notes; 0 for an unknown measure. */
 ISMEL_API double ismel_score_measure_length(const ismel_score* score,

@@ -149,6 +149,8 @@ struct Part {
   /// Its notes are drums, as its <midi-instrument>s say or as it has no others.
   bool percussion = false;
   std::vector<Measure> measures;
+  /// How many staves it ever has; at least one.
+  int staffCount() const;
 };
 
 enum class EditError {

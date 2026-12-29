@@ -124,7 +124,8 @@ class ScoreView extends StatefulWidget {
   final Color? cursorColor;
 
   /// Whether and how to scroll with [cursor], but while the user does. When
-  /// this changes from none, the view goes to it if [isPlaying].
+  /// this changes from none, the view goes to it if [isPlaying]; a turn on its
+  /// way stops when it becomes none.
   final ScoreFollow follow;
 
   /// Whether [cursor] moves by itself. While it does not, the view stays where
@@ -374,6 +375,9 @@ class _ScoreViewState extends State<ScoreView>
       _wheeled?.cancel();
       _wheeled = null;
     }
+    if (old.follow != widget.follow && widget.follow == ScoreFollow.none) {
+      _stopTurn();
+    }
     if (old.layout != layout ||
         old.space != widget.space ||
         old.cursor != widget.cursor ||
@@ -471,6 +475,10 @@ class _ScoreViewState extends State<ScoreView>
       if (_across.hasClients) _across.position.correctPixels(across);
     }
     _tellLater();
+    _stopTurn();
+  }
+
+  void _stopTurn() {
     _stopSlide();
     if (_alongTo == null) return;
     // A turn on its way would go on to where it was to end before. To stop it
@@ -860,6 +868,7 @@ class _ScoreViewState extends State<ScoreView>
     final frame = _frame;
     // Fingers on it have it.
     if (frame == null || !_along.hasClients || _pinching) return;
+    _stopGlide();
     final goal = to.clamp(0.0, frame.endless ? frame.mostX : frame.mostY);
     final side = _across.hasClients ? across : null;
     final turn = ++_turns;
@@ -1106,9 +1115,9 @@ class _ScoreViewState extends State<ScoreView>
     ),
   );
 
-  void _tell(ValueChanged<Offset> of, Offset at) {
-    final point = _toScore(at);
-    if (!_several && point != null) of(point);
+  void _tell(ValueChanged<Offset> of, PositionedGestureDetails at) {
+    final point = _toScore(at.localPosition);
+    if (point != null) of(point);
   }
 
   /// Around all of the view: beside the score is a place too.
@@ -1121,11 +1130,13 @@ class _ScoreViewState extends State<ScoreView>
           : (d) {
               // Of a screen reader, without a finger.
               final isAsked = d.kind == PointerDeviceKind.unknown;
-              if (_canTap || isAsked) _tell(onTap, d.localPosition);
+              if (isAsked || (_canTap && !_several)) _tell(onTap, d);
             },
       onLongPressStart: onLongPress == null
           ? null
-          : (d) => _tell(onLongPress, d.localPosition),
+          : (d) {
+              if (!_several) _tell(onLongPress, d);
+            },
       child: child,
     );
   }

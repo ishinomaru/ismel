@@ -185,6 +185,14 @@ void main() {
     await tester.pumpWidget(view(column, onTap: (_) => taps++));
     tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
     expect(taps, 1);
+    // Also after two fingers.
+    final one = await tester.startGesture(const Offset(100, 100));
+    final two = await tester.startGesture(const Offset(300, 100));
+    await one.up();
+    await two.up();
+    expect(taps, 1);
+    tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
+    expect(taps, 2);
     semantics.dispose();
   });
 
@@ -238,6 +246,46 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tapAt(const Offset(100, 100));
     expect(taps, 1);
+  });
+
+  testWidgets('follows after a host has stopped it going on across', (
+    tester,
+  ) async {
+    await tester.pumpWidget(view(pages, space: 40));
+    final finger = await tester.startGesture(const Offset(400, 350));
+    await finger.moveBy(const Offset(0, -25), timeStamp: Duration.zero);
+    for (var i = 1; i <= 6; i++) {
+      await finger.moveBy(
+        const Offset(-25, -12),
+        timeStamp: Duration(milliseconds: 16 * i),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up(timeStamp: const Duration(milliseconds: 112));
+    await tester.pump(const Duration(milliseconds: 16));
+    controller.revealRect(pages.systemStaves(0), animate: false);
+    await tester.pumpAndSettle();
+    final there = (measure: score.measureCount - 1, at: 0.0);
+    final place = pages.placeOf(there);
+    expect(place?.system, greaterThan(0));
+    cursor.value = ScoreCursor(there);
+    await tester.pumpAndSettle();
+    final y = pages.systemStaves(place?.system ?? 0).top;
+    expect(at(Offset(place?.x ?? 0, y)).dy, inInclusiveRange(0, height));
+  });
+
+  testWidgets('stops a turn when it is not to follow any more', (tester) async {
+    await tester.pumpWidget(view(row));
+    cursor.value = const ScoreCursor(there);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final going = corner();
+    expect(going.dx, greaterThan(0));
+    await tester.pumpWidget(view(row, follow: ScoreFollow.none));
+    await tester.pump();
+    final stopped = corner();
+    await tester.pumpAndSettle();
+    expect(corner(), stopped);
   });
 
   testWidgets('goes both ways with one finger', (tester) async {

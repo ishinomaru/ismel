@@ -1024,6 +1024,14 @@ std::optional<Score> Score::parse(std::string_view xml, std::string* error) {
   return Score(std::move(impl));
 }
 
+int Part::staffCount() const {
+  int count = 1;
+  for (const Measure& m : measures) {
+    count = std::max(count, m.attributes.staves);
+  }
+  return std::min(count, 16);
+}
+
 const std::vector<Part>& Score::parts() const { return impl_->parts; }
 const std::vector<Note>& Score::notes() const { return impl_->notes; }
 const std::vector<Rational>& Score::measureStarts() const {

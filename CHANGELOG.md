@@ -17,6 +17,9 @@ version may change the API.
 - `ScoreView` tells of taps beside the score, goes both ways with one finger, and
   keeps the top of an endless score made larger. `leastSpace` and `mostSpace`
   bound a pinch. A long touch, or one that stops a fling, is no tap.
+- `ScorePlaces.offsetsOf`: several points tied to a measure at once.
+  `ScoreAnchor.lead` may be null.
+- `Score.staffCountOf`, `ismel_score_part_staves`.
 - `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
   the left edge are faint, and layers go on over them.
 

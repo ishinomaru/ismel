@@ -11,7 +11,7 @@ class ScoreAnchor {
     required this.measure,
     required this.x,
     required this.y,
-    this.lead = 0,
+    this.lead,
     this.part,
     this.staff = 1,
   });
@@ -33,7 +33,8 @@ class ScoreAnchor {
 
   /// Where in the measure's width its first note was, after the signs a
   /// measure may or may not begin with. What is before it stays before it.
-  final double lead;
+  /// Null when that is not known: [x] is then of all of the measure as it is.
+  final double? lead;
 
   @override
   bool operator ==(Object other) =>
@@ -172,7 +173,12 @@ extension ScorePlaces on ScoreLayout {
           .clamp(0.0, 1.0);
 
   /// Where an anchor is. Null when its measure or its staff is not shown.
-  Offset? offsetOf(ScoreAnchor anchor) {
+  Offset? offsetOf(ScoreAnchor anchor) =>
+      offsetsOf(anchor, [Offset(anchor.x, anchor.y)])?.first;
+
+  /// Where points are that are tied to a measure like [anchor], each with an x
+  /// and y of its own.
+  List<Offset>? offsetsOf(ScoreAnchor anchor, Iterable<Offset> points) {
     final place = measureBox(anchor.measure);
     if (place == null) return null;
     final (:system, :box) = place;
@@ -181,16 +187,20 @@ extension ScorePlaces on ScoreLayout {
           (staff.part != anchor.part || staff.staff != anchor.staff)) {
         continue;
       }
-      return Offset(
-        box.left + _ratioIn(anchor, _leadOf(anchor.measure, box)) * box.width,
-        staff.y + anchor.y * _unitOf(staff.height),
-      );
+      final lead = _leadOf(anchor.measure, box);
+      final was = anchor.lead ?? lead;
+      return [
+        for (final point in points)
+          Offset(
+            box.left + _ratioIn(point.dx, was, lead) * box.width,
+            staff.y + point.dy * _unitOf(staff.height),
+          ),
+      ];
     }
     return null;
   }
 
-  static double _ratioIn(ScoreAnchor anchor, double lead) {
-    final x = anchor.x, was = anchor.lead;
+  static double _ratioIn(double x, double was, double lead) {
     if (x <= 0 || x >= 1) return x;
     return x < was
         ? x / was * lead

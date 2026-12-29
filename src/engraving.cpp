@@ -523,11 +523,7 @@ class Reader {
     for (size_t p = 0; p < s_.parts.size(); ++p) {
       const int part = static_cast<int>(p);
       if (!shown(part)) continue;
-      int count = 1;
-      for (const Measure& m : s_.parts[p].measures) {
-        count = std::max(count, m.attributes.staves);
-      }
-      count = std::min(count, 16);
+      const int count = s_.parts[p].staffCount();
       out_.parts.push_back({part, out_.staves.size(),
                             out_.staves.size() + static_cast<size_t>(count) - 1});
       for (int n = 1; n <= count; ++n) {

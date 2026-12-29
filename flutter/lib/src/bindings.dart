@@ -211,6 +211,9 @@ external Pointer<Utf8> ismel_score_part_name(
   int part,
 );
 
+@Native<Int32 Function(Pointer<ismel_score>, Int32)>()
+external int ismel_score_part_staves(Pointer<ismel_score> score, int part);
+
 @Native<Int32 Function(Pointer<ismel_score>)>()
 external int ismel_score_measure_count(Pointer<ismel_score> score);
 

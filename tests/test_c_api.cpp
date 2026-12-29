@@ -50,6 +50,8 @@ int main() {
   CHECK_EQ(ismel_score_part_count(s), 1);
   CHECK_EQ(std::string(ismel_score_part_name(s, 0)), "Soprano");
   CHECK_EQ(std::string(ismel_score_part_name(s, 1)), "");
+  CHECK_EQ(ismel_score_part_staves(s, 0), 1);
+  CHECK_EQ(ismel_score_part_staves(s, 1), 0);
   CHECK_EQ(ismel_score_measure_count(s), 2);
   CHECK_EQ(ismel_score_note_count(s), 3);
   int64_t length = 0;

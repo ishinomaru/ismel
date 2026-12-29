@@ -130,6 +130,17 @@ void main() {
     );
     if (alto != null) expect(without.offsetOf(alto), isNull);
     expect(wide.offsetOf(const ScoreAnchor(measure: 999, x: 0, y: 0)), isNull);
+    // Several at once; without a lead they are of the measure as it is.
+    final box = narrow.measureBox(0)?.box ?? Rect.zero;
+    const share = [Offset(0.25, 0), Offset(0.5, 1), Offset(1.5, 2)];
+    expect(
+      narrow
+          .offsetsOf(const ScoreAnchor(measure: 0, x: 0, y: 0), share)
+          ?.map((at) => (at.dx - box.left) / box.width),
+      [for (final at in share) closeTo(at.dx, 1e-4)],
+    );
+    expect(score.staffCountOf(0), 1);
+    expect(score.staffCountOf(99), 0);
     // Of no part, on the first staff.
     expect(
       wide.offsetOf(const ScoreAnchor(measure: 0, x: 0, y: 0))?.dy,
