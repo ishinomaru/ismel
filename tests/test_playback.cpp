@@ -211,6 +211,127 @@ void directions() {
   }
 }
 
+void tempos() {
+  const std::string half = note("C5", "4", "half");
+  const auto metronome = [](const std::string& unit, const std::string& number,
+                            const std::string& after = "",
+                            const std::string& dot = "") {
+    return direction("<metronome><beat-unit>" + unit + "</beat-unit>" + dot +
+                         "<per-minute>" + number + "</per-minute></metronome>",
+                     after);
+  };
+  const auto bpm = [](const Playback& p) {
+    std::string out;
+    for (const auto& t : p.tempos) {
+      out += std::to_string(static_cast<int>(t.bpm)) + " ";
+    }
+    return out;
+  };
+  // In quarters, whatever is counted.
+  CHECK_EQ(bpm(of({metronome("quarter", "100") + half})), "100 ");
+  CHECK_EQ(bpm(of({metronome("half", "60") + half})), "120 ");
+  CHECK_EQ(bpm(of({metronome("eighth", "200") + half})), "100 ");
+  CHECK_EQ(bpm(of({metronome("quarter", "80", "", "<beat-unit-dot/>") + half})),
+           "120 ");
+  // What is to sound goes before what is written with it.
+  CHECK_EQ(bpm(of({metronome("quarter", "60", "<sound tempo=\"96\"/>") + half})),
+           "96 ");
+  // Of several at one time, the last.
+  const auto sound = [](const std::string& tempo) {
+    return "<sound tempo=\"" + tempo + "\"/>";
+  };
+  CHECK_EQ(bpm(of({sound("96") + metronome("half", "72") + half})), "144 ");
+  CHECK_EQ(bpm(playbackOf(scoreOfParts(
+               {{sound("96") + half}, {sound("144") + half}}))),
+           "144 ");
+}
+
+void swings() {
+  const auto swing = [](const std::string& inside) {
+    const auto p = of({"<sound><swing>" + inside + "</swing></sound>" +
+                       note("C5", "4", "half")});
+    if (p.swings.size() != 1) return std::string("none");
+    std::ostringstream out;
+    out << p.swings[0].unit << " " << p.swings[0].first << ":"
+        << p.swings[0].second;
+    return out.str();
+  };
+  const std::string two = "<first>2</first><second>1</second>";
+  CHECK_EQ(swing(two), "eighth 2:1");
+  CHECK_EQ(swing(two + "<swing-type>16th</swing-type>"), "16th 2:1");
+  // Of no other notes.
+  CHECK_EQ(swing(two + "<swing-type>quarter</swing-type>"), "eighth 2:1");
+  CHECK_EQ(swing("<first>1</first><second>1</second>"), "eighth 1:1");
+  CHECK_EQ(swing("<straight/>"), "eighth 1:1");
+}
+
+/// How long each stroke of a tremolo is.
+void strokes() {
+  const std::string divisions =
+      "<attributes><divisions>18</divisions></attributes>";
+  const auto tremolo = [](const std::string& type, int marks) {
+    return "<ornaments><tremolo type=\"" + type + "\">" +
+           std::to_string(marks) + "</tremolo></ornaments>";
+  };
+  const auto stroke = [&](int marks, const std::string& type,
+                          const std::string& duration,
+                          const std::string& dots = "") {
+    N n = marked(note("C5", duration, type), tremolo("single", marks));
+    n.afterType = dots;
+    return of({divisions + n}).tones.at(0).stroke;
+  };
+  CHECK_EQ(stroke(1, "quarter", "18"), Rational(1, 8));
+  CHECK_EQ(stroke(2, "half", "36"), Rational(1, 16));
+  CHECK_EQ(stroke(2, "whole", "72"), Rational(1, 16));
+  // They add to the flags of the note.
+  CHECK_EQ(stroke(1, "eighth", "9"), Rational(1, 16));
+  CHECK_EQ(stroke(1, "16th", "4.5"), Rational(1, 32));
+  // A dot adds strokes, and does not slow them.
+  CHECK_EQ(stroke(2, "quarter", "27", "<dot/>"), Rational(1, 16));
+  CHECK_EQ(stroke(1, "quarter", "31.5", "<dot/><dot/>"), Rational(1, 8));
+  // In a tuplet, and in one within it.
+  CHECK_EQ(stroke(1, "eighth", "6"), Rational(1, 24));
+  CHECK_EQ(stroke(1, "eighth", "4"), Rational(1, 36));
+  // Without a type by the length, as a quarter at most.
+  CHECK_EQ(stroke(2, "", "72"), Rational(1, 16));
+  CHECK_EQ(stroke(1, "", "9"), Rational(1, 16));
+
+  // Each of a pair is written as long as both.
+  const auto pair = [&](int marks, const std::string& type,
+                        const std::string& duration, const std::string& dots) {
+    N a = marked(note("C5", duration, type), tremolo("start", marks));
+    N b = marked(note("E5", duration, type), tremolo("stop", marks));
+    a.afterType = b.afterType = dots;
+    const auto p = of({divisions + a + b});
+    CHECK_EQ(p.alternations.size(), 1u);
+    CHECK_EQ(p.tones.at(0).stroke, p.tones.at(1).stroke);
+    return p.tones.at(0).stroke;
+  };
+  CHECK_EQ(pair(2, "half", "18", ""), Rational(1, 16));
+  CHECK_EQ(pair(1, "quarter", "13.5", "<dot/>"), Rational(1, 8));
+}
+
+/// Grace notes that make no sound.
+void silentGraces() {
+  const auto grace = [](const std::string& what, bool isSilent) {
+    N n = note(what, "", "16th");
+    if (isSilent) n.attributes = "dynamics=\"0\"";
+    return n;
+  };
+  std::string slashed = grace("E5", true);
+  slashed.replace(slashed.find("<grace/>"), 8, "<grace slash=\"yes\"/>");
+  const std::string half = note("C5", "4", "half");
+  // The first keeps its place, and its slash.
+  const auto p = of({slashed + grace("D5", false) + half});
+  CHECK_EQ(p.graces.size(), 1u);
+  if (!p.graces.empty()) {
+    CHECK(p.graces[0].chords == (std::vector<std::vector<int>>{{}, {0}}));
+    CHECK(p.graces[0].slash);
+    CHECK(p.graces[0].principal == std::vector<int>{1});
+  }
+  CHECK(of({slashed + grace("D5", true) + half}).graces.empty());
+}
+
 /// The words and signs that lead elsewhere, as programs write them.
 void jumps() {
   const std::string half = note("C5", "4", "half");
@@ -409,6 +530,10 @@ int main() {
   tones();
   lyrics();
   directions();
+  tempos();
+  swings();
+  strokes();
+  silentGraces();
   jumps();
   elsewhere();
   anyPart();

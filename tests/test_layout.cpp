@@ -1546,6 +1546,35 @@ void solfege() {
   CHECK_EQ(of("<key><key-step>B</key-step><key-alter>-1</key-alter></key>",
               {two("C4", "D4")}),
            "");
+  // Nor for a quarter tone.
+  std::string between = note("B4", "2");
+  between.replace(between.find("<octave>"), 0, "<alter>-0.5</alter>");
+  CHECK_EQ(of("", {between + note("C5", "2")}), "1");
+
+  // Each staff and part by its own key.
+  const auto on = [](int staff, const std::string& what) {
+    return inVoice(note(what, "4", "half"), std::to_string(staff), staff);
+  };
+  const std::string staves = on(1, "C4") + backup("4") + on(2, "D4");
+  CHECK_EQ(of("<key number=\"1\"><fifths>0</fifths></key>"
+              "<key number=\"2\"><fifths>2</fifths></key><staves>2</staves>",
+              {staves}),
+           "1a 1b");
+  const std::string c = note("C4", "4", "half"), d = note("D4", "4", "half");
+  const auto parts = [](const std::string& a, const std::string& b) {
+    return solfegeOf(layOut(scoreOfParts({{a}, {b}}), sung()));
+  };
+  CHECK_EQ(parts(attributes(key(0)) + c, attributes(key(2)) + d), "1a 1b");
+  // One without names leaves the others theirs.
+  CHECK_EQ(of("<staves>2</staves><clef number=\"2\"><sign>percussion</sign>"
+              "</clef>",
+              {staves}),
+           "1");
+  CHECK_EQ(parts(attributes("<clef><sign>percussion</sign></clef>") + c, d),
+           "2");
+  CHECK_EQ(parts(attributes("<key><key-step>B</key-step><key-alter>-1"
+                            "</key-alter></key>") + c, d),
+           "2");
 
   // Under the lyrics, whose lines go on as they are.
   N held = note("G4", "2");

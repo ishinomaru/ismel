@@ -323,6 +323,39 @@ void overTheBarLine() {
   CHECK_EQ(count(measureOf(o, 1), "octave-shift type=\"stop\""), 1);
   CHECK_EQ(count(measureOf(o, 3), "octave-shift type=\"stop\""), 0);
   CHECK_EQ(count(measureOf(o, 4), "octave-shift type=\"stop\""), 1);
+  // One open on both sides goes on.
+  const auto shifts = [](const Unrolled& x) {
+    std::string all;
+    for (size_t m = 0; m < x.measures.size(); ++m) {
+      const std::string xml = measureOf(x, m);
+      for (size_t at = 0;
+           (at = xml.find("<octave-shift type=\"", at)) != std::string::npos;) {
+        at = xml.find('"', at) + 1;
+        all += xml.substr(at, xml.find('"', at) - at);
+        const auto size = xml.find("size=\"", at);
+        if (size < xml.find('>', at)) {
+          all += xml.substr(size + 6, xml.find('"', size + 6) - size - 6);
+        }
+        all += " ";
+      }
+      all += "| ";
+    }
+    return all;
+  };
+  CHECK_EQ(shifts(out({line("octave-shift", "down") + half("C5"),
+                       kForward + half("D5"), half("E5") + kBackward,
+                       half("F5") + line("octave-shift", "stop")})),
+           "down | | | | | stop | ");
+  // Two octaves are not one.
+  const auto octaves = [](const std::string& type, const std::string& size) {
+    return direction("<octave-shift type=\"" + type + "\" size=\"" + size +
+                     "\"/>");
+  };
+  CHECK_EQ(shifts(out({octaves("up", "15") + half("C4"),
+                       kForward + half("D4") + octaves("stop", "15"),
+                       octaves("up", "8") + half("E4") + kBackward,
+                       half("F4") + octaves("stop", "8")})),
+           "up15 | stop15 | up8 stop8 | up15 stop15 | up8 | stop8 | ");
   // And one the jump lands in starts there.
   const auto w = out({line("wedge", "crescendo") + half("C4"),
                       kForward + half("D4"),
@@ -422,15 +455,16 @@ void verses() {
   const auto u = out({kForward + sung("C4", {"one", "two"}),
                       sung("D4", {"both"}) + kBackward,
                       sung("E4", {"a", "b"})});
-  const auto textOf = [&](size_t m) {
+  const auto textIn = [](const Unrolled& x, size_t m) {
     std::string all;
-    for (const NoteId id : u.score.parts()[0].measures[m].notes) {
-      for (const auto& l : u.score.notes()[static_cast<size_t>(id)].lyrics) {
+    for (const NoteId id : x.score.parts()[0].measures[m].notes) {
+      for (const auto& l : x.score.notes()[static_cast<size_t>(id)].lyrics) {
         all += l.number + l.text + " ";
       }
     }
     return all;
   };
+  const auto textOf = [&](size_t m) { return textIn(u, m); };
   CHECK_EQ(textOf(0), "1one ");
   CHECK_EQ(textOf(1), "1both ");
   CHECK_EQ(textOf(2), "1two ");
@@ -445,6 +479,13 @@ void verses() {
   CHECK_EQ(z.score.notes()[1].lyrics[0].number, "0");
   CHECK_EQ(u.verses[2][0], "2");
   CHECK_EQ(u.verses[0][0] + u.verses[3][0], "");
+  // A time that has no verse of its own keeps them all.
+  const auto more = out(
+      {kForward + sung("C4", {"a", "b"}) +
+       "<barline><repeat direction=\"backward\" times=\"3\"/></barline>"});
+  CHECK_EQ(textIn(more, 0) + textIn(more, 1) + textIn(more, 2), "1a 1b 1a 2b ");
+  CHECK_EQ(more.verses[1][0], "2");
+  CHECK_EQ(more.verses[2][0], "");
 }
 
 // ---- Beside another ---------------------------------------------------------

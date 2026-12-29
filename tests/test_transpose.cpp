@@ -57,6 +57,11 @@ std::string quarters(const std::vector<std::string>& pitches) {
   return out;
 }
 
+std::string onStaff(int staff, N n) {
+  n.staff = staff;
+  return n;
+}
+
 /// The names of one pitch in a key, moved.
 std::string moved(const std::string& pitch, int fifths, int semitones) {
   return names(transposed(in(key(fifths), {quarters({pitch})}), {semitones, false}));
@@ -242,6 +247,37 @@ void sibelius() {
   CHECK_EQ(tenor("Sibelius 18.7", 0), 48);
   CHECK_EQ(tenor("Sibelius 18.7", -1, "<double/>"), 48);
   CHECK_EQ(tenor("Dolet 8 for Sibelius", -1), 48);
+
+  const auto heard = [](const std::string& attributes,
+                        const std::vector<std::string>& measures) {
+    std::string xml = in(attributes, measures).toXml();
+    xml.insert(xml.find("<part-list>"),
+               "<identification><encoding><software>Sibelius 18.7</software>"
+               "</encoding></identification>");
+    return sounding(parsed(xml));
+  };
+  const auto clef = [](int octave, const std::string& number = "1") {
+    return "<clef number=\"" + number + "\"><sign>G</sign><line>2</line>" +
+           "<clef-octave-change>" + std::to_string(octave) +
+           "</clef-octave-change></clef>";
+  };
+  const std::string c = quarters({"C4"}), down = transpose(-12);
+  const std::string low = attributes(clef(-1)), plain = attributes(clef(0));
+  // It goes with the clef, and back.
+  CHECK_EQ(heard(clef(-1) + down, {c, c, plain + c, c, low + c}),
+           "60 60 48 48 60");
+  // A clef after the last note is for the next measure.
+  CHECK_EQ(heard(clef(-1) + down, {c, c + plain, c + low, c}), "60 60 48 60");
+  // Only the octave of the clef itself.
+  CHECK_EQ(heard(clef(-1) + transpose(-14), {c}), "46");
+  CHECK_EQ(heard(clef(1) + down, {c}), "48");
+  // Of two staves, both have to have it.
+  const std::string both =
+      onStaff(1, note("C4", "2")) + onStaff(2, note("C4", "2"));
+  const std::string two = "<staves>2</staves>" + clef(-1);
+  CHECK_EQ(heard(two + clef(-1, "2") + down, {both}), "60 60");
+  CHECK_EQ(heard(two + clef(0, "2") + down, {both}), "48 48");
+  CHECK_EQ(heard(two + down, {both}), "48 48");
 }
 
 void stavesAndStrings() {
@@ -304,11 +340,6 @@ std::string signatures(const Score& s, size_t part = 0) {
 const std::string kTwoStaves =
     "<staves>2</staves><clef number=\"1\"><sign>G</sign><line>2</line></clef>";
 const std::string kDrums = "<clef><sign>percussion</sign></clef>";
-
-std::string onStaff(int staff, N n) {
-  n.staff = staff;
-  return n;
-}
 
 void tiesAcrossKeys() {
   N begin = note("F#4", "1"), end = note("F#4", "2"), next = note("F#4", "2");
