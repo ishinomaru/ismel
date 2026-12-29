@@ -112,7 +112,7 @@ class ScoreView extends StatefulWidget {
 
   /// With the point of the layout, which may lie outside it: see
   /// [ScoreLayout.noteAt], [ScorePlaces.staffHeadAt] and [ScoreLayout.timeAt].
-  /// A touch that stops the view on its way is no tap, nor is a long one.
+  /// A touch that stops a fling is no tap, nor is a long one.
   final ValueChanged<Offset>? onTap, onLongPress;
 
   /// Marks a time, and may change with each frame: the score itself is not
@@ -287,6 +287,9 @@ class _ScoreViewState extends State<ScoreView>
   bool _isFree = false;
   VelocityTracker? _speed;
 
+  /// The way that goes on by itself after a drag of the other.
+  Axis? _glide;
+
   /// While the view goes on after a drag, and shortly after.
   Timer? _coasting;
   static const _settling = Duration(milliseconds: 150);
@@ -367,6 +370,7 @@ class _ScoreViewState extends State<ScoreView>
     }
     if (old.layout.endless != layout.endless) {
       _dragged = false;
+      _glide = null;
       _wheeled?.cancel();
       _wheeled = null;
     }
@@ -564,6 +568,7 @@ class _ScoreViewState extends State<ScoreView>
         widget.follow == ScoreFollow.none ||
         !widget.isPlaying ||
         _dragged ||
+        _glide != null ||
         _pinching ||
         _wheeled != null) {
       return;
@@ -892,7 +897,7 @@ class _ScoreViewState extends State<ScoreView>
   bool _onScroll(ScrollNotification scroll) {
     // Not the user's.
     if (_sliding) return false;
-    if (scroll is ScrollUpdateNotification && _dragged) {
+    if (scroll is ScrollUpdateNotification && (_dragged || _glide != null)) {
       _coasting?.cancel();
       _coasting = Timer(_settling, () => _coasting = null);
     }
@@ -908,6 +913,7 @@ class _ScoreViewState extends State<ScoreView>
     } else if (scroll is ScrollEndNotification) {
       // Not when only the other way has come to its end.
       if (scroll.metrics.axis == _dragAxis) _dragged = false;
+      if (scroll.metrics.axis == _glide) _glide = null;
     } else if (scroll is UserScrollNotification &&
         scroll.direction != ScrollDirection.idle &&
         !_dragged) {
@@ -927,6 +933,7 @@ class _ScoreViewState extends State<ScoreView>
     if (_pointers.isEmpty) {
       _several = false;
       _canTap = _coasting == null;
+      _stopGlide();
       _downAt = event.timeStamp;
       _hasDragged = false;
       _gone = Offset.zero;
@@ -999,7 +1006,20 @@ class _ScoreViewState extends State<ScoreView>
             : -by.clamp(-kMaxFlingVelocity, kMaxFlingVelocity),
       );
       _sliding = false;
+      if (position.isScrollingNotifier.value) _glide = position.axis;
     }
+  }
+
+  /// The scroll view that a finger stops is the other.
+  void _stopGlide() {
+    final axis = _glide;
+    if (axis == null) return;
+    _glide = null;
+    final controller = axis == _frame?.axis ? _along : _across;
+    if (!controller.hasClients) return;
+    _sliding = true;
+    controller.jumpTo(controller.offset);
+    _sliding = false;
   }
 
   void _onUp(PointerEvent event) {
@@ -1028,6 +1048,7 @@ class _ScoreViewState extends State<ScoreView>
       _held = (score: score, view: focus);
       _span = span;
       _dragged = false;
+      _glide = null;
     });
   }
 
@@ -1098,7 +1119,9 @@ class _ScoreViewState extends State<ScoreView>
       onTapUp: onTap == null
           ? null
           : (d) {
-              if (_canTap) _tell(onTap, d.localPosition);
+              // Of a screen reader, without a finger.
+              final isAsked = d.kind == PointerDeviceKind.unknown;
+              if (_canTap || isAsked) _tell(onTap, d.localPosition);
             },
       onLongPressStart: onLongPress == null
           ? null

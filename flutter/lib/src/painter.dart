@@ -431,11 +431,13 @@ class ColorsPainter extends _PiecePainter {
       for (final note in notes) {
         paintAll(index.lines.of(note), from.line, to.line, items.line);
         paintAll(index.beams.of(note), from.beam, to.beam, items.beam);
+      }
+      items.flush();
+      for (final note in notes) {
         paintAll(index.curves.of(note), from.curve, to.curve, items.curve);
         paintAll(index.glyphs.of(note), from.glyph, to.glyph, items.glyph);
         paintAll(index.texts.of(note), from.text, to.text, items.text);
       }
-      items.flush();
       if (alpha < 1) canvas.restore();
     });
   }

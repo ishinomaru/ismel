@@ -179,6 +179,67 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('takes the tap of a screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var taps = 0;
+    await tester.pumpWidget(view(column, onTap: (_) => taps++));
+    tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
+    expect(taps, 1);
+    semantics.dispose();
+  });
+
+  testWidgets('lets a finger stop it both ways', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(view(row, space: 60, onTap: (_) => taps++));
+    // Down first, so that it is across that goes on by itself.
+    Future<void> fling(int steps) async {
+      final finger = await tester.startGesture(const Offset(400, 350));
+      await finger.moveBy(const Offset(0, -25), timeStamp: Duration.zero);
+      for (var i = 1; i <= steps; i++) {
+        await finger.moveBy(
+          const Offset(-25, -12),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up(timeStamp: Duration(milliseconds: 16 * (steps + 1)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    await fling(5);
+    final going = corner();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(corner().dx, greaterThan(going.dx));
+    expect(corner().dy, greaterThan(going.dy));
+    final finger = await tester.startGesture(const Offset(100, 100));
+    final stopped = corner();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(corner(), stopped);
+    await finger.up();
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+
+    // Also once it has come to its end one of the ways. Till then it is the
+    // user's.
+    controller.reveal((measure: 0, at: 0), animate: false);
+    await tester.pumpWidget(view(row, space: 10, onTap: (_) => taps++));
+    await fling(12);
+    final down = corner().dy;
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(corner().dy, down);
+    cursor.value = const ScoreCursor((measure: 0, at: 0));
+    final gliding = corner();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(corner().dx, greaterThan(gliding.dx));
+    await tester.tapAt(const Offset(100, 100));
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tapAt(const Offset(100, 100));
+    expect(taps, 1);
+  });
+
   testWidgets('goes both ways with one finger', (tester) async {
     for (final layout in [row, pages]) {
       await tester.pumpWidget(view(layout, space: 40));
@@ -1841,6 +1902,41 @@ void main() {
       await inks(early, region: last, above: 300),
       isNot(contains(0xFF0000FF)),
     );
+  });
+
+  testWidgets('paints a head over the lines of its chord', (tester) async {
+    String note(String step, int octave, [String chord = '']) =>
+        '<note>$chord<pitch><step>$step</step><octave>$octave</octave></pitch>'
+        '<duration>1</duration><type>quarter</type></note>';
+    final layout = ScoreLayout(
+      Score.parse(
+        utf8.encode(
+          '<score-partwise><part-list><score-part id="P"><part-name/>'
+          '</score-part></part-list><part id="P"><measure number="1">'
+          '<attributes><divisions>1</divisions></attributes>'
+          '${note('C', 6)}${note('A', 5, '<chord/>')}'
+          '</measure></part></score-partwise>',
+        ),
+      ),
+      measureText: texts.measure,
+    );
+    const blue = Color(0xFF0000FF);
+    final recorder = ui.PictureRecorder();
+    paintScore(
+      Canvas(recorder)..translate(0, 100),
+      layout: layout,
+      texts: texts,
+      space: 10,
+      region: layout.systemRegion(0),
+      colors: const {0: Color(0xFFFF0000), 1: blue},
+    );
+    final image = recorder.endRecording().toImageSync(400, 300);
+    final data = await tester.runAsync(image.toByteData);
+    // A head is a square on its line here, as there is no font. That of the
+    // second note goes over a ledger line, all of which the first one has.
+    final head = centreOf(layout, 0) * 10 + const Offset(0, 100);
+    final pixel = (head.dy.round() * 400 + head.dx.round()) * 4;
+    expect(data?.getUint32(pixel), 0x0000FFFF);
   });
 
   test('knows the items of each note', () {
