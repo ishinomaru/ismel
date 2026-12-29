@@ -1,0 +1,84 @@
+measure 0 1
+measure 1 1
+measure 2 1
+measure 3 1
+measure 4 1
+measure 5 1
+measure 6 1
+measure 7 1
+measure 8 1
+note 0 0 0 72 0.25 0.25
+note 0 0 0.25 74 0.25 0.25
+note 0 0 0.5 76 0.5 0.5
+note 0 1 0 77 0.25 0.25
+note 1 1 0 69 0.5 0.5
+note 0 1 0.25 76 0.25 0.25
+note 0 1 0.5 74 0.25 0.25
+note 1 1 0.5 67 0.5 0.5
+note 1 2 0 65 0.25 0.25
+note 1 2 0.25 64 0.25 0.25
+note 1 2 0.5 65 0.5 0.5
+note 0 3 0 76 0.5 0.5
+note 0 3 0.5 79 0.25 0.25
+note 0 3 0.75 81 0.25 0.25
+note 0 4 0 79 0.125 0.125
+note 1 4 0 67 0.75 0.75
+note 0 4 0.25 79 0.125 0.125
+note 0 4 0.5 76 0.25 0.25
+note 0 4 0.75 74 0.25 0.25
+note 0 5 0 72 0.25 0.25
+note 1 5 0 64 0.25 0.25
+note 0 5 0.25 74 0.25 0.25
+note 1 5 0.25 65 0.25 0.25
+note 0 5 0.5 76 0.5 0.5
+note 1 5 0.5 67 0.5 0.5
+note 1 6 0 69 0.25 0.25
+note 1 6 0.25 67 0.25 0.25
+note 0 6 0.5 72 0.125 0.125
+note 1 6 0.5 65 0.5 0.5
+note 0 6 0.625 74 0.125 0.125
+note 0 6 0.75 76 0.25 0.25
+note 0 7 0 77 0.5 0.5
+note 1 7 0 64 0.5 0.5
+note 0 7 0.5 77 0.25 0.25
+note 0 8 0 72 1 1
+note 1 8 0 60 1 1
+fact instrument 0 52 0 -
+fact instrument 1 52 0 -
+fact tone 0:4+0:79 0 0 staccato
+fact tone 0:4+250000:79 0 0 staccato
+fact lyric 0:0+0:72 0 さ
+fact lyric 0:0+250000:74 0 く
+fact lyric 0:0+500000:76 0 ら
+fact lyric 0:1+0:77 0 きっ
+fact lyric 1:1+0:69 0 しず
+fact lyric 0:1+250000:76 0 て
+fact lyric 0:1+500000:74 0 ん
+fact lyric 1:1+500000:67 0 か
+fact lyric 1:2+0:65 0 に
+fact lyric 1:2+250000:64 0 ひ
+fact lyric 1:2+500000:65 0 る
+fact lyric 0:3+0:76 0 あー
+fact lyric 0:3+500000:79 0 そ
+fact lyric 0:4+0:79 0 た
+fact lyric 1:4+0:67 0 ぼう
+fact lyric 0:4+250000:79 0 た
+fact lyric 0:4+500000:76 0 は
+fact lyric 0:4+750000:74 0 う
+fact lyric 0:5+0:72 0 ディ
+fact lyric 1:5+0:64 0 よ
+fact lyric 0:5+250000:74 0 ズ
+fact lyric 1:5+250000:65 0 ぼ
+fact lyric 0:5+500000:76 0 ニー
+fact lyric 1:5+500000:67 0 う
+fact lyric 1:6+0:69 0 ぼく
+fact lyric 1:6+250000:67 0 は
+fact lyric 1:6+500000:65 0 へ
+fact lyric 0:6+750000:76 0 ら
+fact lyric 0:7+0:77 0 ゆう
+fact lyric 1:7+0:64 0 えー
+fact lyric 0:8+0:72 0 ん
+fact lyric 1:8+0:60 0 お
+fact starts 100000000
+fact tempo 0+0 100000000
+fact tempo 5+0 80000000

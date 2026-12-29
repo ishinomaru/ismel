@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What decides a key. A B-flat trumpet with an 8va bracket
+     and an interval change mid-part, a tenor on a G8vb clef under an 8vb
+     bracket (the two cancel), a drum kit (fixed keys, a snare tremolo, a tie),
+     a tonal tremolo tied into the next measure, glissandos in three styles
+     plus a silent one, a muted note, and keys past the ends of the piano. -->
+<score-partwise version="4.0">
+  <part-list>
+    <score-part id="P1">
+      <part-name>Trumpet in Bb</part-name>
+      <score-instrument id="P1-I1"><instrument-name>Trumpet</instrument-name></score-instrument>
+      <midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>57</midi-program></midi-instrument>
+    </score-part>
+    <score-part id="P2">
+      <part-name>Tenor</part-name>
+      <score-instrument id="P2-I1"><instrument-name>Voice</instrument-name></score-instrument>
+      <midi-instrument id="P2-I1"><midi-channel>2</midi-channel><midi-program>55</midi-program></midi-instrument>
+    </score-part>
+    <score-part id="P3">
+      <part-name>Drums</part-name>
+      <score-instrument id="P3-I36"><instrument-name>Bass Drum</instrument-name></score-instrument>
+      <score-instrument id="P3-I39"><instrument-name>Snare</instrument-name></score-instrument>
+      <score-instrument id="P3-I43"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>
+      <midi-instrument id="P3-I36"><midi-channel>10</midi-channel><midi-program>1</midi-program><midi-unpitched>36</midi-unpitched></midi-instrument>
+      <midi-instrument id="P3-I39"><midi-channel>10</midi-channel><midi-program>1</midi-program><midi-unpitched>39</midi-unpitched></midi-instrument>
+      <midi-instrument id="P3-I43"><midi-channel>10</midi-channel><midi-program>1</midi-program><midi-unpitched>43</midi-unpitched></midi-instrument>
+    </score-part>
+    <score-part id="P4">
+      <part-name>Trombone</part-name>
+      <score-instrument id="P4-I1"><instrument-name>Trombone</instrument-name></score-instrument>
+      <midi-instrument id="P4-I1"><midi-channel>4</midi-channel><midi-program>58</midi-program></midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>2</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+        <transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>
+      </attributes>
+      <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>B</step><alter>-1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><accidental>flat</accidental></note>
+      <note><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><accidental>natural</accidental></note>
+      <note><pitch><step>C</step><alter>1</alter><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+    </measure>
+    <measure number="2">
+      <direction placement="above"><direction-type><octave-shift type="down" size="8" number="1"/></direction-type></direction>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>8</duration><voice>1</voice><type>half</type></note>
+      <note><pitch><step>A</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>B</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <direction placement="above"><direction-type><octave-shift type="stop" size="8" number="1"/></direction-type></direction>
+    </measure>
+    <measure number="3">
+      <attributes><key><fifths>-1</fifths></key><transpose><diatonic>-5</diatonic><chromatic>-9</chromatic></transpose></attributes>
+      <note><pitch><step>E</step><alter>-1</alter><octave>5</octave></pitch><duration>16</duration><voice>1</voice><type>whole</type></note>
+    </measure>
+  </part>
+  <part id="P2">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>
+      </attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice><type>half</type></note>
+      <note dynamics="0"><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+    </measure>
+    <measure number="2">
+      <direction placement="below"><direction-type><octave-shift type="up" size="8" number="1"/></direction-type></direction>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>16</duration><voice>1</voice><type>whole</type><tie type="start"/><notations><tied type="start"/><ornaments><tremolo type="single">2</tremolo></ornaments></notations></note>
+      <direction placement="below"><direction-type><octave-shift type="stop" size="8" number="1"/></direction-type></direction>
+    </measure>
+    <measure number="3">
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><tie type="stop"/><notations><tied type="stop"/></notations></note>
+      <note><pitch><step>C</step><octave>8</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>A</step><octave>0</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+    </measure>
+  </part>
+  <part id="P3">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>percussion</sign></clef>
+      </attributes>
+      <note><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>4</duration><instrument id="P3-I36"/><voice>1</voice><type>quarter</type></note>
+      <note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P3-I39"/><voice>1</voice><type>quarter</type><notations><ornaments><tremolo type="single">3</tremolo></ornaments></notations></note>
+      <note><unpitched><display-step>F</display-step><display-octave>4</display-octave></unpitched><duration>4</duration><instrument id="P3-I36"/><voice>1</voice><type>quarter</type></note>
+      <note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P3-I39"/><voice>1</voice><type>quarter</type><tie type="start"/><notations><tied type="start"/></notations></note>
+    </measure>
+    <measure number="2">
+      <note><unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched><duration>4</duration><instrument id="P3-I39"/><voice>1</voice><type>quarter</type><tie type="stop"/><notations><tied type="stop"/></notations></note>
+      <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>2</duration><instrument id="P3-I43"/><voice>1</voice><type>eighth</type></note>
+      <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>2</duration><instrument id="P3-I43"/><voice>1</voice><type>eighth</type></note>
+      <note><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>8</duration><instrument id="P3-I43"/><voice>1</voice><type>half</type></note>
+    </measure>
+    <measure number="3">
+      <note><rest measure="yes"/><duration>16</duration><voice>1</voice></note>
+    </measure>
+  </part>
+  <part id="P4">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>F</sign><line>4</line></clef>
+      </attributes>
+      <note><pitch><step>C</step><octave>3</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><notations><slide type="start" line-type="wavy" number="1"/></notations></note>
+      <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><notations><slide type="stop" number="1"/></notations></note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>E</step><octave>3</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><notations><slide type="start" number="1" gliss-style="portamento" gliss-ease-in="30"/></notations></note>
+      <note><pitch><step>B</step><alter>-1</alter><octave>2</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><notations><slide type="stop" number="1"/></notations></note>
+    </measure>
+    <measure number="3">
+      <note><pitch><step>D</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><notations><slide type="start" number="1" gliss-style="whiteKeys"/></notations></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><notations><slide type="stop" number="1"/></notations></note>
+      <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><notations><slide type="start" number="1" gliss-play="0"/></notations></note>
+      <note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><notations><slide type="stop" number="1"/><ornaments><tremolo type="single">1</tremolo></ornaments></notations></note>
+    </measure>
+  </part>
+</score-partwise>

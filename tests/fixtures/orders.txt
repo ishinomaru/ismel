@@ -1,0 +1,139 @@
+# Each case: its name, the signs of its measures between slashes, and the order played.
+linear score with no markup plays each measure once
+ /  /  / 
+0 1 2 3
+empty flow returns empty order
+-
+-
+simple 2-pass repeat replays the section
+|: / :|2 / 
+0 1 0 1 2
+repeat with explicit times=3 replays twice
+|: / :|3 / 
+0 1 0 1 0 1 2
+implicit start repeat falls back to measure 0
+ / :|2 / 
+0 1 0 1 2
+1st/2nd endings (volta) select correct measure per pass
+|: / [1 ] :|2 / [2 ] / 
+0 1 0 2 3
+combined 1-2 ending plays on both passes
+|: / [1,2 ] :|2 / 
+0 1 0 1 2
+D.C. al Fine jumps to start and stops at Fine
+ / fine /  / dc-fine
+0 1 2 3 0 1
+plain D.C. plays from the start to the end
+ /  / dc
+0 1 2 0 1 2
+D.C. al Coda jumps to start then branches at toCoda
+ / toCoda /  / dc-coda / coda / 
+0 1 2 3 0 1 4 5
+D.S. al Fine jumps to segno and stops at Fine
+ / segno / fine / ds-fine
+0 1 2 3 1 2
+plain D.S. replays from segno to the end
+ / segno /  / ds
+0 1 2 3 1 2 3
+D.S. al Coda jumps to segno then branches at toCoda
+ / segno / toCoda /  / ds-coda / coda / 
+0 1 2 3 4 1 2 5 6
+inner repeats do not fire on the return trip after a D.C. jump
+|: :|2 / dc
+0 0 1 0 1
+the last alternate ending plays on the return trip
+|: / [1 ] :|2 / [2 ] / dc
+0 1 0 2 3 0 2 3
+a toCoda before the segno keeps repeats alive on the return
+|: / toCoda / :|2 segno / ds-coda / coda / 
+0 1 2 0 1 2 3 2 0 1 4 5
+a reachable Fine leaves the return trip senza repetizione
+segno / |: / :|2 / fine / ds-fine
+0 1 2 1 2 3 4 0 1 2 3
+a lone 1st ending is skipped on the return trip
+|: / [1 ] :|2 /  / dc
+0 1 0 2 3 0 2 3
+a repeat nested inside an alternate ending still loops
+|: / [1 ] :|2 / [2 / |: / :|2 ] / |: / :|2 / 
+0 1 0 2 3 4 3 4 5 6 5 6 7
+an unmatched back-repeat plays out once instead of looping
+|: / [1 ] :|2 / [2 / |: / :|2 ] /  / :|2 / 
+0 1 0 2 3 4 3 4 5 6 3 4 5 6 7
+dalSegno with no segno marker falls through to linear playback
+ / ds / 
+0 1 2
+toCoda is ignored when no al Coda goal is active
+ / toCoda / coda
+0 1 2
+Fine is ignored when no al Fine goal is active
+ / fine / 
+0 1 2
+volta 2 placed after back-repeat plays on pass 2
+|: /  / [1 ] /  / :|2 / [2 ] / 
+0 1 2 3 4 0 1 5 6
+volta 2 mid-body scan across multiple non-volta measures
+ /  / |: /  / [1 ] /  /  /  /  / :|2 / [2 ] /  / 
+0 1 2 3 4 5 6 7 8 9 2 3 10 11 12
+multi-measure volta 2 placed after back-repeat
+|: / [1 ] / :|2 / [2 / ] / 
+0 1 2 0 3 4 5
+volta 1 + volta 2 adjacent still play correctly on each pass
+|: /  / [1 ] :|2 / [2 ] / 
+0 1 2 0 1 3 4
+non-matching volta with no alternate skips past the bracket
+|: /  / [1 ] :|2 / 
+0 1 2 0 1 3
+the scan stops at a startRepeat instead of raiding a later repeat
+|: / [1 ] :|2 /  / |: / [1 ] :|2 / [2 ] / 
+0 1 0 2 3 4 3 5 6
+D.S. al Fine inside the 2nd ending fires
+segno / fine / |: / [1 ] :|2 / [2 ] ds-fine / 
+0 1 2 3 2 4 0 1
+Fine inside the 2nd ending stops the return trip
+|: / [1 ] :|2 / [2 ] fine / dc-fine / 
+0 1 0 2 3 0 2
+To Coda inside the 2nd ending branches on the return trip
+segno / |: / [1 ] :|2 / [2 ] toCoda / ds-coda / coda / 
+0 1 2 1 3 4 0 1 3 5 6
+three endings play in order when the alternate carries a repeat
+|: / [1 ] :|3 / [2 ] :|3 / [3 ] / 
+0 1 0 2 0 3 4
+three endings play in order with the default play count on each back-repeat
+|: / [1 ] :|2 / [2 ] :|2 / [3 ] / 
+0 1 0 2 0 3 4
+a combined 1-2 ending followed by a 3rd goes round a third time
+|: / [1,2 ] :|2 / [3 ] / 
+0 1 0 1 0 2 3
+an inner repeat's count is its own, not the outer one's
+|: / |: / :|2 / :|3 / 
+0 1 2 1 2 3 0 1 2 1 2 3 0 1 2 1 2 3 4
+the coda's own repeat plays after D.S. al Coda
+segno / toCoda / ds-coda / coda |: / :|2 / 
+0 1 2 0 1 3 4 3 4 5
+D.S. plays a 1st ending that holds the To Coda
+|: / segno / [1 / toCoda / ] :|2 / [2 ] / ds-coda / coda / 
+0 1 2 3 4 0 1 5 6 1 2 3 7 8
+an unmatched :| in the coda goes back no further than the coda
+|: / :|2 / segno / toCoda / ds-coda / coda / :|2 / 
+0 1 0 1 2 3 4 2 3 5 6 5 6 7
+without a coda mark, a 1st ending holding the To Coda is still skipped
+|: segno / [1 toCoda / ] :|2 / [2 ] / ds-coda / 
+0 1 2 0 3 4 0 3 4 5
+a repeat opened before the coda mark and closed in the coda starts at its |:
+segno / toCoda / ds-coda / |: / coda / :|2 / 
+0 1 2 0 1 4 5 3 4 5 6
+D.S. al Coda with no coda mark returns as a plain D.S.
+toCoda / segno |: / :|2 / ds-coda / 
+0 1 2 1 2 3 1 2 3 4
+a :| after the second ending goes back only once
+|: / [1 ] :|2 / [2 ] /  / :|2 / 
+0 1 0 2 3 4 0 2 3 4 5
+D.C. al Fine on the last measure of a repeat is taken once that is played
+ / fine / |: / dc-fine :|2 / 
+0 1 2 3 2 3 0 1
+D.S. al Coda on the last measure of a repeat
+ / segno toCoda / ds-coda :|2 / coda
+0 1 2 0 1 2 1 3
+a D.C. in a 2nd ending that closes with a :|
+|: / [1 ] :|2 / [2 ] dc :|2 / 
+0 1 0 2 0 2 3

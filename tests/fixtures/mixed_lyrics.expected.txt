@@ -1,0 +1,44 @@
+measure 0 1
+measure 1 1
+measure 2 1
+measure 3 1
+measure 4 1
+measure 5 1
+note 0 0 0 72 0.25 0.25
+note 0 0 0.25 74 0.25 0.25
+note 0 0 0.5 76 0.25 0.25
+note 0 0 0.75 77 0.25 0.25
+note 0 1 0 79 0.25 0.25
+note 0 1 0.25 77 0.25 0.25
+note 0 1 0.5 76 0.5 0.5
+note 0 2 0 74 0.25 0.25
+note 0 2 0.25 76 0.25 0.25
+note 0 2 0.5 77 0.5 0.5
+note 0 3 0 76 0.25 0.25
+note 0 3 0.25 74 0.25 0.25
+note 0 3 0.5 72 0.25 0.25
+note 0 3 0.75 74 0.25 0.25
+note 0 4 0 76 0.25 0.25
+note 0 4 0.25 77 0.25 0.25
+note 0 4 0.5 79 0.25 0.25
+note 0 5 0 72 1 1
+fact instrument 0 52 0 -
+fact lyric 0:0+0:72 1 Hel
+fact lyric 0:0+250000:74 3 lo
+fact lyric 0:0+500000:76 0 my
+fact lyric 0:0+750000:77 0 love
+fact lyric 0:1+0:79 1 beau
+fact lyric 0:1+250000:77 2 ti
+fact lyric 0:1+500000:76 3 ful
+fact lyric 0:2+0:74 0 あい
+fact lyric 0:2+250000:76 0 して
+fact lyric 0:2+500000:77 0 る
+fact lyric 0:3+0:76 0 sing
+fact lyric 0:3+500000:72 0 the
+fact lyric 0:3+750000:74 0 song
+fact lyric 0:4+0:76 0 ラ
+fact lyric 0:4+250000:77 0 ブ
+fact lyric 0:4+500000:79 0 stars
+fact lyric 0:5+0:72 0 night
+fact starts 120000000
+fact tempo 0+0 120000000

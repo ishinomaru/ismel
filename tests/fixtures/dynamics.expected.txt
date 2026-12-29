@@ -1,0 +1,81 @@
+measure 0 1
+measure 1 1
+measure 2 1
+measure 3 1
+measure 4 1
+measure 5 1
+note 0 0 0 67 0.25 0.25
+note 1 0 0 71 1 1
+note 1 0 0 74 1 1
+note 1 0 0 43 1 1
+note 0 0 0.25 69 0.25 0.25
+note 0 0 0.5 71 0.25 0.25
+note 0 0 0.75 72 0.125 0.125
+note 0 0 0.875 74 0.125 0.125
+note 0 1 0 76 0.25 0.25
+note 1 1 0 72 0.5 0.5
+note 1 1 0 48 0.5 0.5
+note 0 1 0.25 74 0.25 0.25
+note 0 1 0.5 72 0.25 0.25
+note 1 1 0.5 76 0.5 0.5
+note 1 1 0.5 45 0.5 0.5
+note 0 1 0.75 71 0.25 0.25
+note 0 2 0 69 0.25 0.25
+note 1 2 0 74 1 1
+note 1 2 0 50 1 1
+note 0 2 0.25 67 0.25 0.25
+note 0 2 0.5 69 0.25 0.25
+note 0 2 0.75 71 0.25 0.25
+note 0 3 0 72 0.5 0.5
+note 1 3 0 67 1 1
+note 1 3 0 43 1 1
+note 0 3 0.5 74 0.25 0.25
+note 0 3 0.75 76 0.25 0.25
+note 0 4 0 78 0.5 0.5
+note 1 4 0 69 1 1
+note 1 4 0 42 1 1
+note 0 4 0.5 76 0.5 0.5
+note 0 5 0 74 0.5 0.5
+note 1 5 0 67 0.5 0.5
+note 1 5 0 43 1 1
+note 0 5 0.5 72 0.5 0.5
+note 1 5 0.5 66 0.25 0.25
+note 1 5 0.75 64 0.25 0.25
+fact instrument 0 40 0 -
+fact instrument 1 0 8 -
+fact tone 0:0+0:67 0 0 accent
+fact tone 0:0+250000:69 0 0 staccato
+fact tone 0:0+500000:71 0 0 tenuto
+fact tone 0:0+750000:72 0 0 staccatissimo
+fact tone 0:0+875000:74 0 0 strong
+fact tone 0:1+0:76 0 0 accent,staccato
+fact dynamic 0 0+0 p
+fact loudness 0 0+0 54000000
+fact wedge 0 0+0 louder
+fact dynamic 1 0+0 pp
+fact dynamic 1 0+0 mf
+fact dynamic 0 1+0 f
+fact loudness 0 1+0 120000000
+fact dynamic 0 1+250000 sfz
+fact wedge 0 1+500000 softer
+fact wedge 1 1+0 louder
+fact wedge 1 1+0 louder
+fact dynamic 0 2+0 mf
+fact dynamic 0 2+0 sfz
+fact wedge 0 2+250000 louder
+fact dynamic 0 2+750000 fp
+fact dynamic 1 2+0 ff
+fact wedge 0 3+0 louder
+fact wedge 0 3+500000 louder
+fact dynamic 1 3+0 fp
+fact dynamic 0 4+0 mf
+fact dynamic 0 4+0 espr.
+fact wedge 0 4+0 softer
+fact wedge 1 4+0 louder
+fact wedge 1 4+0 louder
+fact dynamic 0 5+0 espressivo
+fact loudness 0 5+0 100000000
+fact dynamic 0 5+500000 subito
+fact dynamic 0 5+500000 p
+fact wedge 1 5+0 softer
+fact starts 120000000

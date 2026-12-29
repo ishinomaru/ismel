@@ -1,0 +1,41 @@
+percussion 2
+measure 0 1
+measure 1 1
+measure 2 1
+note 0 0 0 64 0.25 0.25
+note 1 0 0 60 0.5 0.5
+note 2 0 0 35 0.25 0.25
+note 3 0 0 48 0.5 0.5
+note 0 0 0.25 68 0.25 0.25
+note 2 0 0.25 38 0.25 0.25
+note 0 0 0.5 74 0.25 0.25
+note 2 0 0.5 35 0.25 0.25
+note 3 0 0.5 55 0.5 0.5
+note 0 0 0.75 71 0.25 0.25
+note 1 0 0.75 64 0.25 0.25
+note 2 0 0.75 38 0.25 0.25
+note 0 1 0 72 0.5 0.5
+note 1 1 0 67 1 1.5
+note 3 1 0 52 0.5 0.5
+note 2 1 0.25 42 0.125 0.125
+note 2 1 0.375 42 0.125 0.125
+note 0 1 0.5 79 0.25 0.25
+note 2 1 0.5 42 0.5 0.5
+note 3 1 0.5 46 0.5 0.5
+note 0 1 0.75 81 0.25 0.25
+note 0 2 0 66 1 1
+note 3 2 0 50 0.25 0.25
+note 3 2 0.25 62 0.25 0.25
+note 1 2 0.5 108 0.25 0.25
+note 1 2 0.75 21 0.25 0.25
+note 3 2 0.75 48 0.25 0.25
+fact instrument 0 56 0 -
+fact instrument 1 54 0 -
+fact instrument 2 percussion
+fact instrument 3 57 0 -
+fact slide 3:0+0:48 55 chromatic 0
+fact tone 1:1+0:67 0 62500 -
+fact slide 3:1+0:52 46 portamento 1
+fact slide 3:2+0:50 62 whiteKeys 0
+fact tone 3:2+750000:48 0 125000 -
+fact starts 120000000

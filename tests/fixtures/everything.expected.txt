@@ -1,0 +1,112 @@
+measure 0 0.25
+measure 0.25 1
+measure 1.25 1
+measure 2.25 1
+measure 3.25 0.625
+measure 3.875 1
+measure 4.875 1
+measure 5.875 1
+note 0 0 0 67 0.25 0.25
+note 0 1 0 72 0.25 0.25
+note 1 1 0 60 0.5 0.5
+note 1 1 0 63 0.5 0.5
+note 1 1 0 65 0.5 0.5
+note 1 1 0 72 0.5 0.5
+note 1 1 0 36 1 1
+note 1 1 0 48 1 1
+note 0 1 0.25 71 0.125 0.125
+note 0 1 0.375 78 0.125 0.125
+note 0 1 0.5 69 0.375 0.375
+note 1 1 0.5 61 0.5 0.5
+note 1 1 0.5 66 0.5 0.5
+note 1 1 0.5 69 0.5 0.5
+note 0 1 0.875 68 0.125 0.125
+note 0 2 0 75 0.5 0.5
+note 1 2 0 84 0.5 0.5
+note 1 2 0 43 0.5 0.5
+note 0 2 0.5 74 0.5 0.5
+note 1 2 0.5 88 0.5 0.5
+note 1 2 0.5 67 0.5 0.5
+note 1 2 0.5 71 0.5 0.5
+note 0 3 0 67 0.08333333333333333 0.08333333333333333
+note 1 3 0 67 1 1
+note 0 3 0.08333333333333333 69 0.08333333333333333 0.08333333333333333
+note 0 3 0.16666666666666666 71 0.08333333333333333 0.08333333333333333
+note 0 3 0.25 72 0.16666666666666666 0.16666666666666666
+note 0 3 0.4166666666666667 74 0.16666666666666666 0.16666666666666666
+note 0 3 0.5833333333333334 76 0.16666666666666666 0.16666666666666666
+note 1 3 0.75 67 0.25 0.25
+note 0 4 0 78 0.1875 0.1875
+note 1 4 0 62 0.125 0.125
+note 1 4 0 50 0.625 0.625
+note 1 4 0.125 69 0.5 0.5
+note 0 4 0.1875 76 0.0625 0.0625
+note 0 4 0.25 74 0.0625 0.0625
+note 0 4 0.3125 73 0.0625 0.0625
+note 0 4 0.375 71 0.125 0.125
+note 0 4 0.5 69 0.125 0.125
+note 0 5 0 79 0.5 0.5
+note 0 5 0 64 0.25 0.25
+note 1 5 0 72 0.125 0.125
+note 1 5 0 36 1 1
+note 1 5 0.125 59 0.125 0.125
+note 0 5 0.25 77 0.25 0.25
+note 1 5 0.25 81 0.125 0.125
+note 1 5 0.375 67 0.125 0.125
+note 0 5 0.5 77 0.25 0.25
+note 0 5 0.5 76 0.25 0.25
+note 1 5 0.5 60 0.5 0.5
+note 1 5 0.5 52 0.5 0.5
+note 0 5 0.75 77 0.25 0.25
+note 0 6 0 74 0.125 0.125
+note 0 6 0 72 0.25 0.25
+note 1 6 0 64 1 1
+note 1 6 0 48 1 1
+note 0 6 0.25 76 0.0625 0.0625
+note 0 6 0.25 74 0.0625 0.0625
+note 0 6 0.25 72 0.25 0.25
+note 0 6 0.5 67 0.25 0.25
+note 0 6 0.75 79 0.25 0.25
+note 1 7 0 64 1 1
+note 1 7 0 48 1 1
+fact instrument 0 0 0 -
+fact instrument 1 0 0 -
+fact tone 0:1+250000:71 0 0 staccato
+fact tone 0:1+375000:78 0 0 accent
+fact tone 1:2+0:84 0 62500 -
+fact tone 1:2+500000:88 0 62500 -
+fact tone 0:3+0:67 1 0 -
+fact tone 0:3+83333:69 1 0 -
+fact tone 0:3+166667:71 1 0 -
+fact tone 0:3+250000:72 1 0 -
+fact tone 0:3+416667:74 1 0 -
+fact tone 0:3+583333:76 1 0 -
+fact tone 0:5+750000:77 0 0 strong
+fact tone 0:6+250000:72 0 62500 -
+fact slide 0:6+500000:67 79 chromatic 0
+fact tone 0:6+750000:79 0 0 staccato,tenuto
+fact arpeggio up 1:1+0:60,1:1+0:63,1:1+0:65,1:1+0:72
+fact alternation 1:2+0:84 1:2+500000:88
+fact graces 0 1 125000 0:6+0:74 0:6+0:72 250000 0
+fact graces 0 0 62500 0:6+250000:76/0:6+250000:74 0:6+250000:72 250000 0
+fact lyric 0:0+0:67 0 Ly
+fact lyric 0:1+0:72 1 rics
+fact lyric 0:1+250000:71 3 are
+fact lyric 0:1+500000:69 0 held
+fact lyric 0:2+0:75 0 Wunderschoen
+fact lyric 0:2+500000:74 0 oh
+fact dynamic 0 1+0 mf
+fact wedge 0 1+500000 louder
+fact dynamic 1 1+0 p
+fact dynamic 0 2+0 f
+fact wedge 1 6+0 softer
+fact starts 144000000
+fact tempo 0+0 144000000
+fact chord 1+0 0 -1 minor -
+fact chord 1+500000 6 -1 diminished-seventh -
+fact flow 1 repeat
+fact flow 2 back2 ending1 endingStop
+fact flow 3 ending2 endingStop
+fact flow 4 segno
+fact flow 6 coda
+fact section 0 A

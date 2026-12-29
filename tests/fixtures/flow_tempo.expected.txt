@@ -1,0 +1,59 @@
+measure 0 0.25
+measure 0.25 1
+measure 1.25 1
+measure 2.25 1
+measure 3.25 0.75
+measure 4 1
+measure 5 1
+measure 6 1
+measure 7 1
+note 0 0 0 67 0.25 0.25
+note 0 1 0 72 0.25 0.25
+note 0 1 0.25 74 0.25 0.25
+note 0 1 0.5 76 0.5 0.5
+note 0 2 0 77 0.5 0.5
+note 0 2 0.5 76 0.5 0.5
+note 0 3 0 79 0.5 0.5
+note 0 3 0.5 81 0.5 0.75
+note 0 4 0.25 79 0.125 0.125
+note 0 4 0.375 77 0.375 0.375
+note 0 5 0 72 0.125 0.125
+note 0 5 0.125 74 0.125 0.125
+note 0 5 0.25 76 0.125 0.125
+note 0 5 0.375 77 0.125 0.125
+note 0 5 0.5 79 0.08333333333333333 0.08333333333333333
+note 0 5 0.5833333333333334 81 0.08333333333333333 0.08333333333333333
+note 0 5 0.6666666666666666 83 0.08333333333333333 0.08333333333333333
+note 0 5 0.75 84 0.125 0.125
+note 0 5 0.875 83 0.125 0.125
+note 0 6 0 81 0.5 0.5
+note 0 6 0.5 79 0.5 0.5
+note 0 7 0 77 0.125 0.125
+note 0 7 0.125 76 0.125 0.125
+note 0 7 0.5 74 0.5 0.5
+note 0 8 0 72 1 1
+fact instrument 0 73 0 0.8
+fact tone 0:5+500000:79 1 0 -
+fact tone 0:5+583333:81 1 0 -
+fact tone 0:5+666667:83 1 0 -
+fact starts 96000000
+fact tempo 0+0 96000000
+fact tempo 3+500000 72000000
+fact tempo 4+0 90000000
+fact tempo 5+0 120000000
+fact swing 5 eighth 67
+fact swing 7 eighth 50
+fact chord 1+0 0 -1 major -
+fact chord 1+500000 7 11 dominant -
+fact chord 5+0 5 -1 major-seventh -
+fact chord 5+250000 10 -1 dominant -
+fact chord 6+250000 2 -1 minor -
+fact flow 1 repeat
+fact flow 2 back2 ending1 endingStop
+fact flow 3 ending2 endingStop
+fact flow 5 segno
+fact flow 6 toCoda
+fact flow 7 dalSegnoAlCoda
+fact flow 8 coda
+fact section 1 A
+fact section 5 B

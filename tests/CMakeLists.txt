@@ -1,0 +1,21 @@
+function(ismel_test name)
+    add_executable(${name} ${name}.cpp)
+    target_link_libraries(${name} PRIVATE ismel ismel_pugixml)
+    target_include_directories(${name} PRIVATE ../src)
+    target_compile_options(${name} PRIVATE ${ISMEL_WARNINGS})
+    target_compile_definitions(${name} PRIVATE
+        ISMEL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+ismel_test(test_rational)
+ismel_test(test_score)
+ismel_test(test_edit)
+ismel_test(test_playback)
+ismel_test(test_unroll)
+# Each takes other folders as arguments, to run on more scores.
+ismel_test(test_transpose)
+ismel_test(test_osmd)
+ismel_test(test_layout)
+ismel_test(test_c_api)
+ismel_test(test_random_edits)

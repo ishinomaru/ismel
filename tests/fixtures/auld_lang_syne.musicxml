@@ -1,0 +1,3193 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<score-partwise version="3.1">
+  <work>
+    <work-title>Auld Lang Syne</work-title>
+  </work>
+  <identification>
+    <creator type="composer">Scotch Air</creator>
+    <creator type="lyricist">Robert Burns</creator>
+    <rights>Public domain. Source: CPDL #21485 (1917).</rights>
+  </identification>
+  <part-list>
+    <score-part id="PS">
+      <part-name>Soprano</part-name>
+      <part-abbreviation>S</part-abbreviation>
+      <score-instrument id="PS-I1">
+        <instrument-name>Soprano</instrument-name>
+      </score-instrument>
+      <midi-instrument id="PS-I1">
+        <midi-channel>1</midi-channel>
+        <midi-program>21</midi-program>
+      </midi-instrument>
+    </score-part>
+    <score-part id="PA">
+      <part-name>Alto</part-name>
+      <part-abbreviation>A</part-abbreviation>
+      <score-instrument id="PA-I1">
+        <instrument-name>Alto</instrument-name>
+      </score-instrument>
+      <midi-instrument id="PA-I1">
+        <midi-channel>2</midi-channel>
+        <midi-program>21</midi-program>
+      </midi-instrument>
+    </score-part>
+    <score-part id="PT">
+      <part-name>Tenor</part-name>
+      <part-abbreviation>T</part-abbreviation>
+      <score-instrument id="PT-I1">
+        <instrument-name>Tenor</instrument-name>
+      </score-instrument>
+      <midi-instrument id="PT-I1">
+        <midi-channel>3</midi-channel>
+        <midi-program>21</midi-program>
+      </midi-instrument>
+    </score-part>
+    <score-part id="PB">
+      <part-name>Bass</part-name>
+      <part-abbreviation>B</part-abbreviation>
+      <score-instrument id="PB-I1">
+        <instrument-name>Bass</instrument-name>
+      </score-instrument>
+      <midi-instrument id="PB-I1">
+        <midi-channel>4</midi-channel>
+        <midi-program>21</midi-program>
+      </midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="PS">
+    <measure number="0" implicit="yes">
+      <attributes>
+        <divisions>256</divisions>
+        <key color="#000000">
+          <fifths>-1</fifths>
+          <mode>major</mode>
+        </key>
+        <time color="#000000">
+          <beats>4</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+      </attributes>
+      <direction>
+        <direction-type>
+          <dynamics default-x="71" default-y="14" color="#000000" font-family="Opus Text Std" font-style="normal" font-size="11.766" font-weight="normal">
+            <mf />
+          </dynamics>
+        </direction-type>
+      </direction>
+      <direction placement="above">
+        <direction-type>
+          <metronome>
+            <beat-unit>quarter</beat-unit>
+            <per-minute>84</per-minute>
+          </metronome>
+        </direction-type>
+        <sound tempo="84" />
+      </direction>
+      <note color="#000000" default-x="90" default-y="-15">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-90" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="1">
+      <direction placement="above">
+        <direction-type>
+          <rehearsal>A</rehearsal>
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="107" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="227" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <direction>
+        <direction-type>
+          <wedge default-y="19" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">107</offset>
+      </direction>
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>nev</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>er</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>brought</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>to</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <direction>
+        <direction-type>
+          <wedge default-x="-11" default-y="19" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">153</offset>
+      </direction>
+      <note color="#000000" default-x="68" default-y="20">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>mind?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="159" default-y="20">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <direction>
+        <direction-type>
+          <wedge default-y="21" color="#000000" type="diminuendo" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-8" default-y="21" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="111" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="184" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="230">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="75" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="122" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="168" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>days</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="76" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="112" default-y="-10">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="160" default-y="-15">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="under" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="105" default-y="20">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <direction placement="above">
+        <direction-type>
+          <rehearsal>B</rehearsal>
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="68" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="over" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="151" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="over" />
+        </notations>
+      </note>
+      <note color="#000000" default-x="195" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="start" orientation="over" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="258">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="over" />
+        </notations>
+      </note>
+    </measure>
+    <measure number="10">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>my</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="143" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>dear,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="206" default-y="20">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <direction>
+        <direction-type>
+          <wedge default-y="29" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">122</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-6" default-y="29" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">255</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="over" />
+        </notations>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="over" />
+        </notations>
+      </note>
+      <note color="#000000" default-x="141" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="start" orientation="over" />
+        </notations>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="204" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="over" />
+        </notations>
+      </note>
+    </measure>
+    <measure number="12">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne;</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="136" default-y="-62">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>We'll</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <direction>
+        <direction-type>
+          <wedge default-x="-3" default-y="30" color="#000000" type="diminuendo" />
+        </direction-type>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-y="30" color="#000000" type="stop" />
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="68" default-y="17">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>take</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="150" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>a</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="193" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>cup</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="255">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>kind</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>ness</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="139" default-y="5">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>yet</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="10">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+      </note>
+      <note color="#000000" default-x="140" default-y="-10">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="start" orientation="over" />
+        </notations>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="-15">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="stop" orientation="over" />
+        </notations>
+      </note>
+    </measure>
+    <measure number="16">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne.</text>
+        </lyric>
+      </note>
+      <note print-object="no" default-x="135">
+        <rest />
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+      <barline>
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+  <part id="PA">
+    <measure number="0" implicit="yes">
+      <attributes>
+        <divisions>256</divisions>
+        <key color="#000000">
+          <fifths>-1</fifths>
+          <mode>major</mode>
+        </key>
+        <time color="#000000">
+          <beats>4</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+      </attributes>
+      <direction>
+        <direction-type>
+          <dynamics default-x="71" default-y="14" color="#000000" font-family="Opus Text Std" font-style="normal" font-size="11.766" font-weight="normal">
+            <mf />
+          </dynamics>
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="90" default-y="-77">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-90" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="1">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="10">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="107" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="227" default-y="10">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <direction>
+        <direction-type>
+          <wedge default-y="19" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">107</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>nev</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>er</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="10">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>brought</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="17">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>to</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <direction>
+        <direction-type>
+          <wedge default-x="-11" default-y="19" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">153</offset>
+      </direction>
+      <note color="#000000" default-x="68" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>mind?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="159" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <direction>
+        <direction-type>
+          <wedge default-y="21" color="#000000" type="diminuendo" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-8" default-y="21" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="17">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="111" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="184" default-y="10">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="230" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="75" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="122" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="168" default-y="10">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>days</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="76" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="112" default-y="-10">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="160" default-y="-84">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="105" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <note color="#000000" default-x="68" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="195" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+    </measure>
+    <measure number="10">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>my</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="143" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>dear,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="206" default-y="20">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <direction>
+        <direction-type>
+          <wedge default-y="29" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">122</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-6" default-y="29" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">255</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="141" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+    </measure>
+    <measure number="12">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne;</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="136" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>We'll</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <direction>
+        <direction-type>
+          <wedge default-x="-3" default-y="30" color="#000000" type="diminuendo" />
+        </direction-type>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-y="30" color="#000000" type="stop" />
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="68" default-y="17">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>take</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="150" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>a</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="193" default-y="10">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>cup</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="255" default-y="-62">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <note color="#000000" default-x="15" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>kind</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>ness</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="139" default-y="5">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>yet</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="10">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <notations>
+          <slur color="#000000" type="start" orientation="under" />
+        </notations>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+      </note>
+      <note color="#000000" default-x="140" default-y="-82">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+    </measure>
+    <measure number="16">
+      <note color="#000000" default-x="15">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne.</text>
+        </lyric>
+      </note>
+      <note print-object="no" default-x="135">
+        <rest />
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+      <barline>
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+  <part id="PT">
+    <measure number="0" implicit="yes">
+      <attributes>
+        <divisions>256</divisions>
+        <key color="#000000">
+          <fifths>-1</fifths>
+          <mode>major</mode>
+        </key>
+        <time color="#000000">
+          <beats>4</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+          <clef-octave-change>-1</clef-octave-change>
+        </clef>
+      </attributes>
+      <direction>
+        <direction-type>
+          <dynamics default-x="71" default-y="14" color="#000000" font-family="Opus Text Std" font-style="normal" font-size="11.766" font-weight="normal">
+            <mf />
+          </dynamics>
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="90" default-y="37">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-90" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="1">
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="-45">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="107" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="227" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <direction>
+        <direction-type>
+          <wedge default-y="19" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">107</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>nev</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>er</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-45">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>brought</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>to</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <direction>
+        <direction-type>
+          <wedge default-x="-11" default-y="19" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">153</offset>
+      </direction>
+      <note color="#000000" default-x="68" default-y="32">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>mind?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="159" default-y="32">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <direction>
+        <direction-type>
+          <wedge default-y="21" color="#000000" type="diminuendo" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-8" default-y="21" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="111" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="184" default-y="-45">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="230" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="75" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="122" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="168" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note color="#000000" default-x="15" default-y="-55">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>days</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="76" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="112" default-y="-60">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="160" default-y="-57">
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="105" default-y="-45">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <note color="#000000" default-x="68" default-y="27">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="151" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+      </note>
+      <note color="#000000" default-x="195" default-y="37">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+    </measure>
+    <measure number="10">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>my</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="143" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>dear,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="206" default-y="-57">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <direction>
+        <direction-type>
+          <wedge default-y="29" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">122</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-6" default-y="29" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">255</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="27">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+      </note>
+      <note color="#000000" default-x="141" default-y="37">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="204" default-y="27">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="12">
+      <note color="#000000" default-x="15" default-y="32">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne;</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="136" default-y="-60">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>We'll</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <direction>
+        <direction-type>
+          <wedge default-x="-3" default-y="30" color="#000000" type="diminuendo" />
+        </direction-type>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-y="30" color="#000000" type="stop" />
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="68" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>take</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="150" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>a</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="193" default-y="-45">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>cup</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="255" default-y="-45">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>kind</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>ness</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="139" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>yet</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <note color="#000000" default-x="15" default-y="27">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+      </note>
+      <note color="#000000" default-x="140" default-y="-60">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="-57">
+        <pitch>
+          <step>E</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="16">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne.</text>
+        </lyric>
+      </note>
+      <note print-object="no" default-x="135">
+        <rest />
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+      <barline>
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+  <part id="PB">
+    <measure number="0" implicit="yes">
+      <attributes>
+        <divisions>256</divisions>
+        <key color="#000000">
+          <fifths>-1</fifths>
+          <mode>major</mode>
+        </key>
+        <time color="#000000">
+          <beats>4</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>F</sign>
+          <line>4</line>
+        </clef>
+      </attributes>
+      <direction>
+        <direction-type>
+          <dynamics default-x="71" default-y="14" color="#000000" font-family="Opus Text Std" font-style="normal" font-size="11.766" font-weight="normal">
+            <mf />
+          </dynamics>
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="90" default-y="-25">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-90" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="1">
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="107" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="227" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <direction>
+        <direction-type>
+          <wedge default-y="19" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">107</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>nev</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="108" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>er</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="157" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>brought</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="228" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>to</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <direction>
+        <direction-type>
+          <wedge default-x="-11" default-y="19" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">153</offset>
+      </direction>
+      <note color="#000000" default-x="68" default-y="-30">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>mind?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="159" default-y="-30">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-91" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>Should</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <direction>
+        <direction-type>
+          <wedge default-y="21" color="#000000" type="diminuendo" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-8" default-y="21" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">90</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="111" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>ac</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="184" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>middle</syllabic>
+          <text>quaint</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="230" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric number="part1verse1">
+          <syllabic>end</syllabic>
+          <text>ance</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>be</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="75" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>for</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="122" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>got,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="168" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>And</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note color="#000000" default-x="15" default-y="-55">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>days</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="76" default-y="-20">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="112" default-y="-60">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>2</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="160" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>2</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne?</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="105" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <note color="#000000" default-x="68" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="195" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-92" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="258">
+        <pitch>
+          <step>A</step>
+          <octave>2</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="10">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="97" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>my</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="143" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>dear,</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="206" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <direction>
+        <direction-type>
+          <wedge default-y="29" color="#000000" type="crescendo" />
+        </direction-type>
+        <offset sound="no">122</offset>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-x="-6" default-y="29" color="#000000" type="stop" />
+        </direction-type>
+        <offset sound="no">255</offset>
+      </direction>
+      <note color="#000000" default-x="15" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="141" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+    </measure>
+    <measure number="12">
+      <note color="#000000" default-x="15" default-y="-30">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne;</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="136" default-y="-60">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>2</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>We'll</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <direction>
+        <direction-type>
+          <wedge default-x="-3" default-y="30" color="#000000" type="diminuendo" />
+        </direction-type>
+      </direction>
+      <direction>
+        <direction-type>
+          <wedge default-y="30" color="#000000" type="stop" />
+        </direction-type>
+      </direction>
+      <note color="#000000" default-x="68" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>take</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="150" default-y="-20">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>a</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="193" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>cup</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="255" default-y="-45">
+        <pitch>
+          <step>F</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-88" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>of</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <note color="#000000" default-x="15" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>384</duration>
+        <type>quarter</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>begin</syllabic>
+          <text>kind</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="96" default-y="-20">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>128</duration>
+        <type>eighth</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>end</syllabic>
+          <text>ness</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="139" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>yet</text>
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>For</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <note color="#000000" default-x="15" default-y="-55">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>512</duration>
+        <type>half</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>auld</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="140" default-y="-60">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>2</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>lang</text>
+          <extend />
+        </lyric>
+      </note>
+      <note color="#000000" default-x="201" default-y="-57">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="16">
+      <note color="#000000" default-x="15" default-y="20">
+        <pitch>
+          <step>F</step>
+          <octave>2</octave>
+        </pitch>
+        <duration>768</duration>
+        <type>half</type>
+        <dot />
+        <lyric default-y="-95" number="part1verse1" color="#000000">
+          <syllabic>single</syllabic>
+          <text>syne.</text>
+        </lyric>
+      </note>
+      <note print-object="no" default-x="135">
+        <rest />
+        <duration>256</duration>
+        <type>quarter</type>
+      </note>
+      <barline>
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+</score-partwise>

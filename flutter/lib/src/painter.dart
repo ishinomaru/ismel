@@ -1,0 +1,824 @@
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import 'layout.dart';
+import 'places.dart';
+import 'score.dart';
+
+/// Colours and fonts to draw a score with. The size of a text comes from the
+/// layout.
+class ScoreTheme {
+  const ScoreTheme({
+    this.color = const Color(0xFF000000),
+    this.selected = const Color(0xFF1769E0),
+    this.cursor = const Color(0x661769E0),
+    this.paper = const Color(0xFFFFFFFF),
+    this.text = const TextStyle(),
+    this.frets = const TextStyle(fontFamily: 'sans-serif'),
+  });
+
+  final Color color;
+
+  /// Of the notes picked out.
+  final Color selected;
+  final Color cursor;
+
+  /// Under pages, and under what is held at the edge of an endless score.
+  final Color paper;
+  final TextStyle text;
+
+  /// Of the numbers and letters on tablatures.
+  final TextStyle frets;
+
+  TextStyle styleOf(ScoreTextStyle style) => switch (style) {
+    ScoreTextStyle.words => text.copyWith(fontStyle: FontStyle.italic),
+    ScoreTextStyle.tempo ||
+    ScoreTextStyle.rehearsal => text.copyWith(fontWeight: FontWeight.bold),
+    ScoreTextStyle.fret => frets,
+    _ => text,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScoreTheme &&
+      other.color == color &&
+      other.selected == selected &&
+      other.cursor == cursor &&
+      other.paper == paper &&
+      other.text == text &&
+      other.frets == frets;
+
+  @override
+  int get hashCode => Object.hash(color, selected, cursor, paper, text, frets);
+}
+
+/// Shapes the texts of scores, and keeps what it has shaped.
+///
+/// One may serve many layouts, and saves most of the work of laying the same
+/// score out again.
+class ScoreTexts {
+  ScoreTexts(this.theme);
+
+  final ScoreTheme theme;
+
+  // The size texts are measured at. It shows no rounding to whole pixels.
+  static const _em = 100.0;
+  static const _mostParagraphs = 4000;
+  final _widths = <(String, ScoreTextStyle), double>{};
+  final _paragraphs =
+      <(String, ScoreTextStyle?, double, Color), ui.Paragraph>{};
+
+  /// To give to [ScoreLayout].
+  double measure(String text, ScoreTextStyle style, double size) =>
+      (_widths[(text, style)] ??= _measure(text, style)) * size;
+
+  double _measure(String text, ScoreTextStyle style) {
+    final p = _shape(text, theme.styleOf(style), _em, theme.color);
+    final width = p.maxIntrinsicWidth / _em;
+    p.dispose();
+    return width;
+  }
+
+  /// A text in a style, or in the music font when that is null.
+  ui.Paragraph paragraph(
+    String text,
+    ScoreTextStyle? style,
+    double size,
+    Color color,
+  ) {
+    final key = (text, style, size, color);
+    final known = _paragraphs[key];
+    if (known != null) return known;
+    // Each zoom has its own sizes. What was drawn already does not need them.
+    if (_paragraphs.length >= _mostParagraphs) dispose();
+    return _paragraphs[key] = _shape(
+      text,
+      style == null
+          ? const TextStyle(
+              fontFamily: 'Bravura',
+              package: 'ismel_flutter',
+              height: 1,
+            )
+          : theme.styleOf(style),
+      size,
+      color,
+    );
+  }
+
+  static ui.Paragraph _shape(
+    String text,
+    TextStyle style,
+    double size,
+    Color color,
+  ) {
+    // The theme's spacing is for its own size, and grows with the text.
+    final scale = size / (style.fontSize ?? 14);
+    final letters = style.letterSpacing, words = style.wordSpacing;
+    final builder =
+        ui.ParagraphBuilder(ui.ParagraphStyle(textDirection: TextDirection.ltr))
+          ..pushStyle(
+            style
+                .copyWith(
+                  fontSize: size,
+                  color: color,
+                  letterSpacing: letters == null ? null : letters * scale,
+                  wordSpacing: words == null ? null : words * scale,
+                )
+                .getTextStyle(),
+          )
+          ..addText(text);
+    return builder.build()
+      ..layout(const ui.ParagraphConstraints(width: double.infinity));
+  }
+
+  void dispose() {
+    for (final p in _paragraphs.values) {
+      p.dispose();
+    }
+    _paragraphs.clear();
+  }
+}
+
+/// Draws single items of a layout, where they are in [region], each in the
+/// colour that [colorOf] has for its note.
+class _ItemPainter {
+  _ItemPainter(
+    this.canvas,
+    this.layout,
+    this.texts,
+    this.space,
+    this.region,
+    this.colorOf,
+  ) {
+    canvas.translate(-region.left * space, -region.top * space);
+  }
+
+  final Canvas canvas;
+  final ScoreLayout layout;
+  final ScoreTexts texts;
+  final double space;
+  final Rect region;
+  final Color Function(int note) colorOf;
+
+  // A glyph reaches no further than this from its origin, in its own size.
+  // The sign of two octaves up is the widest.
+  static const _glyphReach = 6.0;
+
+  final _stroke = Paint();
+  final _fill = Paint();
+  final _edge = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeJoin = StrokeJoin.round;
+
+  bool _outside(double left, double right) =>
+      right < region.left || left > region.right;
+
+  void line(int item) {
+    final (:ints, :floats) = layout.lines;
+    final i = item * ScoreLayout.lineFields;
+    final x1 = floats[i + 1], x2 = floats[i + 3];
+    final width = floats[i + 5];
+    if (_outside((x1 < x2 ? x1 : x2) - width, (x1 < x2 ? x2 : x1) + width)) {
+      return;
+    }
+    _stroke
+      ..color = colorOf(ints[i])
+      ..strokeWidth = width * space;
+    final a = Offset(x1, floats[i + 2]) * space;
+    final b = Offset(x2, floats[i + 4]) * space;
+    final dash = floats[i + 6] * space;
+    if (dash <= 0) {
+      canvas.drawLine(a, b, _stroke);
+      return;
+    }
+    final length = (b - a).distance;
+    if (length <= 0) return;
+    final step = (b - a) / length;
+    for (var at = 0.0; at < length; at += 2 * dash) {
+      final stop = at + dash < length ? at + dash : length;
+      canvas.drawLine(a + step * at, a + step * stop, _stroke);
+    }
+  }
+
+  void beam(int item) {
+    final (:ints, :floats) = layout.beams;
+    final i = item * ScoreLayout.beamFields;
+    final x1 = floats[i + 1], x2 = floats[i + 3];
+    if (_outside(x1, x2)) return;
+    final half = floats[i + 5] / 2;
+    final y1 = floats[i + 2], y2 = floats[i + 4];
+    canvas.drawPath(
+      Path()..addPolygon([
+        Offset(x1, y1 - half) * space,
+        Offset(x2, y2 - half) * space,
+        Offset(x2, y2 + half) * space,
+        Offset(x1, y1 + half) * space,
+      ], true),
+      _fill..color = colorOf(ints[i]),
+    );
+  }
+
+  void curve(int item) {
+    final (:ints, :floats) = layout.curves;
+    final i = item * ScoreLayout.curveFields;
+    // It stays between its ends and what pulls at it.
+    final xs = [for (var k = 1; k < 8; k += 2) floats[i + k]];
+    if (_outside(xs.reduce(min), xs.reduce(max))) return;
+    double at(int field) => floats[i + field] * space;
+    final ends = at(9), middle = at(10);
+    // There and back, apart in the middle.
+    final d = (middle - ends) * 2 / 3;
+    final path = Path()
+      ..moveTo(at(1), at(2))
+      ..cubicTo(at(3), at(4) - d, at(5), at(6) - d, at(7), at(8))
+      ..cubicTo(at(5), at(6) + d, at(3), at(4) + d, at(1), at(2));
+    final color = colorOf(ints[i]);
+    canvas
+      ..drawPath(path, _fill..color = color)
+      ..drawPath(
+        path,
+        _edge
+          ..color = color
+          ..strokeWidth = ends,
+      );
+  }
+
+  void glyph(int item) {
+    final (:ints, :floats) = layout.glyphs;
+    final i = item * ScoreLayout.glyphFields;
+    final x = floats[i + 2];
+    final reach = _glyphReach * floats[i + 4];
+    if (_outside(x - reach, x + reach)) return;
+    _paintGlyph(
+      canvas,
+      texts,
+      layout.glyphs,
+      item,
+      space,
+      colorOf(ints[i + 1]),
+    );
+  }
+
+  void text(int item) {
+    final (:ints, :floats) = layout.texts;
+    final i = item * ScoreLayout.textFields;
+    final x = floats[i + 4];
+    if (_outside(x, x + floats[i + 6])) return;
+    final p = texts.paragraph(
+      layout.textOf(item),
+      ScoreTextStyle.values[ints[i + 1]],
+      floats[i + 7] * space,
+      colorOf(ints[i]),
+    );
+    canvas.drawParagraph(
+      p,
+      Offset(x * space, floats[i + 5] * space - p.alphabeticBaseline),
+    );
+  }
+}
+
+/// Draws [region], in staff spaces, of the systems from [first] to before
+/// [end], at [space] pixels to a staff space.
+abstract class _PiecePainter extends CustomPainter {
+  _PiecePainter({
+    required this.layout,
+    required this.texts,
+    required this.space,
+    required this.region,
+    required this.first,
+    required this.end,
+    super.repaint,
+  });
+
+  final ScoreLayout layout;
+  final ScoreTexts texts;
+  final double space;
+  final Rect region;
+  final int first, end;
+
+  @override
+  bool shouldRepaint(covariant _PiecePainter old) =>
+      old.layout != layout ||
+      old.texts != texts ||
+      old.space != space ||
+      old.region != region ||
+      old.first != first ||
+      old.end != end;
+}
+
+/// Draws the score itself.
+class ScorePainter extends _PiecePainter {
+  ScorePainter({
+    required super.layout,
+    required super.texts,
+    required super.space,
+    required super.region,
+    required super.first,
+    required super.end,
+    this.selected = const {},
+  });
+
+  final Set<int> selected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ScoreTheme(:color, selected: picked) = texts.theme;
+    final items = _ItemPainter(
+      canvas,
+      layout,
+      texts,
+      space,
+      region,
+      (note) => selected.contains(note) ? picked : color,
+    );
+    // The title goes with the first system.
+    final from = first == 0 ? null : layout.startsOf(first);
+    final to = layout.startsOf(end);
+    void paintAll(int? from, int to, void Function(int item) paint) {
+      for (var i = from ?? 0; i < to; i++) {
+        paint(i);
+      }
+    }
+
+    paintAll(from?.line, to.line, items.line);
+    paintAll(from?.beam, to.beam, items.beam);
+    paintAll(from?.curve, to.curve, items.curve);
+    paintAll(from?.glyph, to.glyph, items.glyph);
+    paintAll(from?.text, to.text, items.text);
+  }
+
+  @override
+  bool shouldRepaint(ScorePainter old) =>
+      super.shouldRepaint(old) || !setEquals(old.selected, selected);
+}
+
+/// Draws the notes that have a colour of their own over the score, as
+/// [ScoreView.colors] says.
+class ColorsPainter extends _PiecePainter {
+  ColorsPainter({
+    required super.layout,
+    required super.texts,
+    required super.space,
+    required super.region,
+    required super.first,
+    required super.end,
+    required this.colors,
+  }) : super(repaint: colors);
+
+  final ValueListenable<Map<int, Color>> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = this.colors.value;
+    final byAlpha = <double, List<int>>{};
+    colors.forEach((note, color) {
+      if (color.a > 0) byAlpha.putIfAbsent(color.a, () => []).add(note);
+    });
+    if (byAlpha.isEmpty) return;
+    final items = _ItemPainter(
+      canvas,
+      layout,
+      texts,
+      space,
+      region,
+      (note) => (colors[note] ?? texts.theme.color).withValues(alpha: 1),
+    );
+    final index = layout.itemsByNote;
+    final from = layout.startsOf(first), to = layout.startsOf(end);
+    void paintAll(
+      Iterable<int> all,
+      int from,
+      int to,
+      void Function(int item) paint,
+    ) {
+      for (final i in all) {
+        if (i >= from && i < to) paint(i);
+      }
+    }
+
+    byAlpha.forEach((alpha, notes) {
+      // The items of a note lie over each other: only all of them together may
+      // be seen through.
+      if (alpha < 1) {
+        canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
+      }
+      for (final note in notes) {
+        paintAll(index.lines.of(note), from.line, to.line, items.line);
+        paintAll(index.beams.of(note), from.beam, to.beam, items.beam);
+        paintAll(index.curves.of(note), from.curve, to.curve, items.curve);
+        paintAll(index.glyphs.of(note), from.glyph, to.glyph, items.glyph);
+        paintAll(index.texts.of(note), from.text, to.text, items.text);
+      }
+      if (alpha < 1) canvas.restore();
+    });
+  }
+
+  @override
+  bool shouldRepaint(ColorsPainter old) =>
+      super.shouldRepaint(old) || old.colors != colors;
+}
+
+void _paintGlyph(
+  Canvas canvas,
+  ScoreTexts texts,
+  Items glyphs,
+  int glyph,
+  double space,
+  Color color,
+) {
+  final i = glyph * ScoreLayout.glyphFields;
+  final floats = glyphs.floats;
+  final p = texts.paragraph(
+    String.fromCharCode(glyphs.ints[i]),
+    null,
+    4 * floats[i + 4] * space,
+    color,
+  );
+  canvas.drawParagraph(
+    p,
+    Offset(floats[i + 2] * space, floats[i + 3] * space - p.alphabeticBaseline),
+  );
+}
+
+/// Draws the part of a score in [region] onto any canvas, its top left corner
+/// at the origin: a page of a document, or a frame of a video. What is outside
+/// is not cut off. The [layers] and a [cursor] go under and over it.
+void paintScore(
+  Canvas canvas, {
+  required ScoreLayout layout,
+  required ScoreTexts texts,
+  required double space,
+  required Rect region,
+  Set<int> selected = const {},
+  Map<int, Color> colors = const {},
+  List<ScoreLayer> layers = const [],
+  ScoreCursor? cursor,
+  ScoreCursorShape cursorShape = ScoreCursorShape.line,
+}) {
+  if (layout.systemCount == 0) return;
+  final size = region.size * space;
+  // What stands around one system may reach in between that of the next.
+  final first = max(layout.systemAt(region.top) - 1, 0);
+  final end = min(layout.systemAt(region.bottom) + 2, layout.systemCount);
+  void paint(CustomPainter painter) {
+    canvas.save();
+    painter.paint(canvas, size);
+    canvas.restore();
+  }
+
+  void paintLayers({required bool below}) => paint(
+    LayersPainter(
+      layers: layers.where((layer) => layer.below == below).toList(),
+      layout: layout,
+      space: space,
+      region: region,
+    ),
+  );
+
+  paintLayers(below: true);
+  paint(
+    ScorePainter(
+      layout: layout,
+      texts: texts,
+      space: space,
+      region: region,
+      first: first,
+      end: end,
+      selected: selected,
+    ),
+  );
+  if (colors.isNotEmpty) {
+    paint(
+      ColorsPainter(
+        layout: layout,
+        texts: texts,
+        space: space,
+        region: region,
+        first: first,
+        end: end,
+        colors: AlwaysStoppedAnimation(colors),
+      ),
+    );
+  }
+  if (cursor != null) {
+    paint(
+      CursorPainter(
+        layout: layout,
+        cursor: AlwaysStoppedAnimation(cursor),
+        shape: cursorShape,
+        color: texts.theme.cursor,
+        space: space,
+        region: region,
+      ),
+    );
+  }
+  paintLayers(below: false);
+}
+
+/// Something of the host's own drawn with a score.
+abstract class ScoreLayer {
+  const ScoreLayer({this.below = false, this.repaint});
+
+  /// Whether it is under the notes, or over them and the cursor.
+  final bool below;
+
+  /// Tells when it has to be painted again. The score is not then.
+  final Listenable? repaint;
+
+  /// Paints what of it is in [region]. The canvas is in the layout's staff
+  /// spaces.
+  void paint(Canvas canvas, ScoreLayout layout, Rect region);
+
+  /// Whether it differs from the one in its place before.
+  bool shouldRepaint(covariant ScoreLayer old) => true;
+}
+
+/// Rectangles in one colour: the stretch that is looped, or the staves of one's
+/// own part. See [ScorePlaces.bandsOf] and [ScorePlaces.partBands].
+class BandsLayer extends ScoreLayer {
+  const BandsLayer(this.bands, this.color, {super.below = true});
+
+  final List<Rect> bands;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, ScoreLayout layout, Rect region) {
+    final paint = Paint()..color = color;
+    for (final band in bands) {
+      if (band.overlaps(region)) canvas.drawRect(band, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(ScoreLayer old) =>
+      old is! BandsLayer || old.color != color || !listEquals(old.bands, bands);
+}
+
+/// Draws [layers] where they are in [region].
+class LayersPainter extends CustomPainter {
+  LayersPainter({
+    required this.layers,
+    required this.layout,
+    required this.space,
+    required this.region,
+  }) : super(
+         repaint: Listenable.merge([for (final layer in layers) layer.repaint]),
+       );
+
+  final List<ScoreLayer> layers;
+  final ScoreLayout layout;
+  final double space;
+  final Rect region;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..scale(space)
+      ..translate(-region.left, -region.top);
+    for (final layer in layers) {
+      canvas.save();
+      layer.paint(canvas, layout, region);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(LayersPainter old) {
+    if (old.layout != layout ||
+        old.space != space ||
+        old.region != region ||
+        old.layers.length != layers.length) {
+      return true;
+    }
+    for (var i = 0; i < layers.length; i++) {
+      final a = old.layers[i], b = layers[i];
+      if (identical(a, b)) continue;
+      if (a.runtimeType != b.runtimeType ||
+          a.repaint != b.repaint ||
+          b.shouldRepaint(a)) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+/// What is played.
+class ScoreCursor {
+  const ScoreCursor(this.time, {this.x});
+
+  final ScoreTime time;
+
+  /// Where it is drawn along the system, if not where [time] is: see
+  /// [FollowPath].
+  final double? x;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScoreCursor && other.time == time && other.x == x;
+
+  @override
+  int get hashCode => Object.hash(time, x);
+}
+
+enum ScoreCursorShape {
+  /// Over the notes that are played.
+  line,
+
+  /// Around the measure, for reading along.
+  measure,
+}
+
+/// Draws what is held at the left edge of an endless score: the clef and key of
+/// each staff where the ones written are out of sight, all on paper as wide as
+/// the widest needs.
+class HeldPainter extends CustomPainter {
+  HeldPainter({
+    required this.layout,
+    required this.texts,
+    required this.space,
+    required this.leftEdge,
+    super.repaint,
+  }) : _staffLines = _staffLinesOf(layout);
+
+  final ScoreLayout layout;
+  final ScoreTexts texts;
+  final double space;
+
+  /// Where in the layout the edge is.
+  final double Function() leftEdge;
+
+  final List<({double y, double width})> _staffLines;
+
+  static List<({double y, double width})> _staffLinesOf(ScoreLayout layout) {
+    if (layout.held.ints.isEmpty) return const [];
+    final staves = layout.systemStaves(0);
+    final f = layout.lines.floats;
+    return [
+      for (var i = 0; i < f.length; i += ScoreLayout.lineFields)
+        if (f[i + 2] == f[i + 4] &&
+            (f[i + 1] - staves.left).abs() < 0.01 &&
+            (f[i + 3] - staves.right).abs() < 0.01)
+          (y: f[i + 2], width: f[i + 5]),
+    ];
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final left = leftEdge();
+    final shown = heldAt(layout, left);
+    if (shown.items.isEmpty) return;
+    final staves = layout.stavesOf(0);
+    final paper = Paint()..color = texts.theme.paper.withValues(alpha: 0.85);
+    final ints = layout.held.ints;
+    const fields = ScoreLayout.heldFields;
+    for (final item in shown.items) {
+      final staff = staves[ints[item * fields]];
+      canvas.drawRect(
+        Rect.fromLTRB(
+          0,
+          (staff.y - 1.5) * space,
+          shown.width * space,
+          (staff.y + staff.height + 1.5) * space,
+        ),
+        paper,
+      );
+      for (final line in _staffLines) {
+        if (line.y < staff.y - 0.1 || line.y > staff.y + staff.height + 0.1) {
+          continue;
+        }
+        canvas.drawLine(
+          Offset(0, line.y * space),
+          Offset(shown.width * space, line.y * space),
+          Paint()
+            ..color = texts.theme.color
+            ..strokeWidth = line.width * space,
+        );
+      }
+      final next = (item + 1) * fields;
+      final end = next < ints.length
+          ? ints[next + 1]
+          : layout.heldGlyphs.ints.length ~/ ScoreLayout.glyphFields;
+      for (var glyph = ints[item * fields + 1]; glyph < end; glyph++) {
+        _paintGlyph(
+          canvas,
+          texts,
+          layout.heldGlyphs,
+          glyph,
+          space,
+          texts.theme.color,
+        );
+      }
+    }
+  }
+
+  /// Which of [ScoreLayout.held] show when the left edge is at [left], and how
+  /// wide the strip under them is.
+  static ({List<int> items, double width}) heldAt(
+    ScoreLayout layout,
+    double left,
+  ) {
+    final (:ints, :floats) = layout.held;
+    const fields = ScoreLayout.heldFields;
+    final count = ints.length ~/ fields;
+    double widthOf(int i) => floats[i * fields + 4];
+    // Not where the ones that come next are still in sight beneath it.
+    bool isClear(int i, double width) =>
+        i + 1 == count ||
+        ints[(i + 1) * fields] != ints[i * fields] ||
+        floats[(i + 1) * fields + 2] >= left + width;
+
+    final items = <int>[];
+    int? current;
+    for (var i = 0; i < count; i++) {
+      // Once they are out of sight themselves.
+      if (floats[i * fields + 3] <= left) current = i;
+      if (i + 1 < count && ints[(i + 1) * fields] == ints[i * fields]) continue;
+      if (current != null && isClear(current, widthOf(current))) {
+        items.add(current);
+      }
+      current = null;
+    }
+    // As wide as the widest that shows. That one stays, so the width does.
+    final width = items.fold(0.0, (most, i) => max(most, widthOf(i)));
+    items.removeWhere((i) => !isClear(i, width));
+    return (items: items, width: width);
+  }
+
+  @override
+  bool shouldRepaint(HeldPainter old) =>
+      old.layout != layout ||
+      old.texts != texts ||
+      old.space != space ||
+      old.leftEdge != leftEdge;
+}
+
+/// Draws the cursor where it is in [region], over a [ScorePainter]'s picture,
+/// which need not be painted again when it moves.
+class CursorPainter extends CustomPainter {
+  CursorPainter({
+    required this.layout,
+    required this.cursor,
+    required this.color,
+    required this.space,
+    required this.region,
+    this.shape = ScoreCursorShape.line,
+  }) : super(repaint: cursor);
+
+  final ScoreLayout layout;
+  final ValueListenable<ScoreCursor?> cursor;
+  final ScoreCursorShape shape;
+  final Color color;
+  final double space;
+  final Rect region;
+
+  static const _width = 1.2;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final at = cursor.value;
+    if (at == null) return;
+    final Rect mark;
+    switch (shape) {
+      case ScoreCursorShape.line:
+        final place = layout.placeOf(at.time);
+        if (place == null) return;
+        final staves = layout.systemStaves(place.system);
+        final x = at.x ?? place.x;
+        // Over the head that starts there.
+        mark = Rect.fromLTRB(x, staves.top - 1, x + _width, staves.bottom + 1);
+      case ScoreCursorShape.measure:
+        final box = layout.measureBox(at.time.measure)?.box;
+        if (box == null) return;
+        mark = Rect.fromLTRB(box.left, box.top - 1, box.right, box.bottom + 1);
+    }
+    if (!mark.inflate(1).overlaps(region)) return;
+    final rect = Rect.fromPoints(
+      (mark.topLeft - region.topLeft) * space,
+      (mark.bottomRight - region.topLeft) * space,
+    );
+    final paint = Paint()..color = color;
+    if (shape == ScoreCursorShape.line) {
+      canvas.drawRect(rect, paint);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(space / 2)),
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = space * 0.4,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(CursorPainter old) =>
+      old.layout != layout ||
+      old.cursor != cursor ||
+      old.shape != shape ||
+      old.color != color ||
+      old.space != space ||
+      old.region != region;
+}
