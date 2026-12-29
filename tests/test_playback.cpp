@@ -157,7 +157,7 @@ void directions() {
   CHECK_EQ(together.dynamics.size(), 1u);
   CHECK_EQ(together.dynamics.at(0).text, "sfzp");
   // Said twice: by words and by a wedge.
-  for (const std::string both :
+  for (const std::string& both :
        {std::string("<words>cresc.</words><wedge type=\"crescendo\"/>"),
         std::string("<wedge type=\"crescendo\"/><words>cresc.</words>")}) {
     const auto twice = of({direction(both) + half + wedge("stop") + words("dim.") +

@@ -157,12 +157,15 @@ void signatures() {
   CHECK(time && time->groups.empty() && !time->length());
   CHECK_EQ(lengths(s), "1/4");
   // Beats that do not fit into one another are counted in what they all are.
-  const ismel::TimeSignature odd{{{"1", 3}, {"1", 4}}};
+  ismel::TimeSignature odd;
+  odd.groups = {{"1", 3}, {"1", 4}};
   CHECK(odd.beats() && odd.beats()->count == 7 && odd.beats()->type == 12);
   CHECK(!ismel::TimeSignature{}.beats());
-  const ismel::TimeSignature huge{{{"1000000", 1}, {"1", 1000000}}};
+  ismel::TimeSignature huge;
+  huge.groups = {{"1000000", 1}, {"1", 1000000}};
   CHECK(!huge.beats());
-  const ismel::TimeSignature primes{{{"3000", 1}, {"1", 999983}}};
+  ismel::TimeSignature primes;
+  primes.groups = {{"3000", 1}, {"1", 999983}};
   CHECK(!primes.beats());
   CHECK_EQ(length("<time><beats>-4</beats><beat-type>4</beat-type></time>"),
            "0");
