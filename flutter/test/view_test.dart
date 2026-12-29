@@ -1525,6 +1525,38 @@ void main() {
     ]);
   });
 
+  test('marks a time in each shape', () {
+    const time = (measure: 1, at: 0.0);
+    final place = column.placeOf(time)!;
+    final staves = column.systemStaves(place.system);
+    final box = column.measureBox(1)!.box;
+    List<Rect> marks(ScoreCursorShape shape, {double? x}) {
+      final canvas = _Rects();
+      CursorPainter(
+        layout: column,
+        cursor: AlwaysStoppedAnimation(ScoreCursor(time, x: x)),
+        shape: shape,
+        color: const Color(0x80FF0000),
+        space: 10,
+        region: Offset.zero & Size(column.width, column.height),
+      ).paint(canvas, Size.zero);
+      return canvas.rects;
+    }
+
+    final line = marks(ScoreCursorShape.line).single;
+    expect(line.left, closeTo(place.x * 10, 1e-6));
+    expect(line.width, closeTo(12, 1e-6));
+    expect(line.top, lessThan(staves.top * 10));
+    final thin = marks(ScoreCursorShape.hairline, x: 20).single;
+    expect(thin.width, closeTo(2, 1e-6));
+    expect(thin.center.dx, closeTo(206, 1e-6));
+    // Filled, and around.
+    final measure = marks(ScoreCursorShape.measure);
+    expect(measure, hasLength(2));
+    expect(measure.first.left, closeTo(box.left * 10, 1e-6));
+    expect(measure.first.right, closeTo(box.right * 10, 1e-6));
+  });
+
   test('holds the signs that are out of sight', () {
     List<int> at(double left) => HeldPainter.heldAt(row, left).items;
     expect(at(0), isEmpty);
@@ -1544,6 +1576,29 @@ void main() {
       inInclusiveRange(3, 10),
     );
     expect(HeldPainter.heldAt(column, 20).items, isEmpty);
+  });
+
+  test('paints the layers over the signs it holds', () {
+    final order = <String>[];
+    final painter = HeldPainter(
+      layout: row,
+      texts: texts,
+      space: 10,
+      leftEdge: () => 30,
+      layers: [
+        _Logged(order, 'over', below: false),
+        _Logged(order, 'under', below: true),
+      ],
+    );
+    final recorder = ui.PictureRecorder();
+    painter.paint(Canvas(recorder), const Size(400, 400));
+    recorder.endRecording().dispose();
+    final strips = HeldPainter.heldAt(row, 30).items.length;
+    expect(strips, greaterThan(0));
+    expect(order, [
+      for (var i = 0; i < strips; i++) 'under',
+      for (var i = 0; i < strips; i++) 'over',
+    ]);
   });
 
   testWidgets('colours notes without painting the score again', (tester) async {
@@ -1821,4 +1876,15 @@ class _Logged extends ScoreLayer {
 
   @override
   void paint(Canvas canvas, ScoreLayout layout, Rect region) => log.add(name);
+}
+
+/// Keeps the rectangles that are drawn.
+class _Rects extends Fake implements Canvas {
+  final rects = <Rect>[];
+
+  @override
+  void drawRect(Rect rect, Paint paint) => rects.add(rect);
+
+  @override
+  void drawRRect(RRect rrect, Paint paint) => rects.add(rrect.outerRect);
 }

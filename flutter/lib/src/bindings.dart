@@ -79,6 +79,8 @@ final class ismel_layout_options extends Struct {
   external int file_breaks;
   @Int32()
   external int title;
+  @Double()
+  external double title_size;
   @Int32()
   external int part_names;
   @Int32()

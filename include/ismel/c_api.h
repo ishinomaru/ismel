@@ -207,8 +207,9 @@ typedef struct {
   int32_t part_count;
   int32_t file_breaks;
   int32_t title;
+  double title_size; /* 0 for 4. */
   int32_t part_names;
-  int32_t measure_numbers;
+  int32_t measure_numbers; /* 0 for none, 1 by system, 2 by measure. */
   double lyric_scale; /* 0 for 1. */
   /* 35 syllables as in LayoutOptions::solfege, each ending in a zero. Null for
    * none. */

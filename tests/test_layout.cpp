@@ -1215,6 +1215,49 @@ void systems() {
   CHECK(e.curves[1].x1 > e.systems[0].measures[2].x);
 }
 
+void measureNumbers() {
+  const auto numbers = [](const Layout& l) {
+    std::vector<std::string> out;
+    for (const TextItem& t : l.texts) {
+      if (t.style == TextStyle::measureNumber) out.push_back(t.text);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+  };
+  using Names = std::vector<std::string>;
+  const std::string rest =
+      "<note><rest measure=\"yes\"/><duration>4</duration></note>";
+  const std::string notes = note("C6", "4", "half");
+  const auto s = score(
+      {notes, notes,
+       "<barline location=\"left\"><ending number=\"1\" type=\"start\"/>"
+       "</barline>" + notes,
+       rest, rest, rest, notes});
+  auto o = plain(0);
+  CHECK(numbers(layOut(s, o)).empty());
+  o.measureNumbers = MeasureNumbers::ofMeasures;
+  const auto l = layOut(s, o);
+  CHECK_EQ(faultOf(s, l, o), "");
+  // Not of the measures within a long rest.
+  CHECK(numbers(l) == Names({"2", "3", "4", "7"}));
+  const TextItem* second = textOf(l, "2");
+  const auto& measure = l.systems[0].measures[1];
+  CHECK(second && std::abs(second->x - measure.x) < 1);
+  CHECK(second && second->y < l.systems[0].staves[0].y);
+  // Under the bracket of an ending.
+  const TextItem* third = textOf(l, "3");
+  const TextItem* ending = textOf(l, "1");
+  if (!ending) ending = textOf(l, "1.");
+  CHECK(third && ending && ending->y < third->y);
+
+  o.width = 30;
+  const auto wrapped = layOut(s, o);
+  CHECK(wrapped.systems.size() > 1);
+  CHECK(numbers(wrapped) == Names({"2", "3", "4", "7"}));
+  o.measureNumbers = MeasureNumbers::none;
+  CHECK(numbers(layOut(s, o)).empty());
+}
+
 void chordNames() {
   const auto name = [](const std::string& rest) {
     const std::string whole = note("C5", "8", "whole");
@@ -2499,6 +2542,7 @@ int main(int argc, char** argv) {
   systems();
   signatures();
   farKeys();
+  measureNumbers();
   chordNames();
   lyrics();
   solfege();

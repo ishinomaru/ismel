@@ -13,7 +13,6 @@ namespace {
 
 using namespace engraving;
 
-constexpr double kTitleSize = 4;
 /// Between the brackets of a group and one around it.
 constexpr double kGroupPitch = 1.1;
 constexpr double kNameSize = 2.2;
@@ -619,7 +618,7 @@ class Drawer {
     const bool endless = width_ <= 0;
     double y = 0;
     if (!title.empty()) {
-      double size = kTitleSize;
+      double size = options_.titleSize;
       double width = measure_(title, TextStyle::title, size);
       if (width > full) {
         size *= full / width;
@@ -770,16 +769,17 @@ class Drawer {
         drawLyrics(s.canvases[i], plan, static_cast<int>(i), above);
       }
     }
-    drawDirections(s, plan, items);
-    if (options_.measureNumbers && plan.first > 0) {
-      Canvas& c = s.canvases[0];
-      const auto& number = e_.measures[plan.first].number;
-      if (!number.empty()) {
-        const double size = 1.7;
-        const double width = measure_(number, TextStyle::measureNumber, size);
-        text(c, number, 0, c.sky.top(0, width) - 0.5, width, size,
-             TextStyle::measureNumber);
+    // Near the staff, under what spans measures.
+    if (options_.measureNumbers == MeasureNumbers::ofMeasures) {
+      for (size_t m = plan.first + 1; m < plan.last; ++m) {
+        // But for those within a long rest.
+        if (e_.measures[m].run > 0 && !e_.measures[m].startsRun) continue;
+        drawMeasureNumber(s.canvases[0], m, plan.barOf(m - 1));
       }
+    }
+    drawDirections(s, plan, items);
+    if (options_.measureNumbers != MeasureNumbers::none && plan.first > 0) {
+      drawMeasureNumber(s.canvases[0], plan.first, 0);
     }
 
     s.staffY.push_back(0);
@@ -2749,6 +2749,15 @@ class Drawer {
     line(c, x1, y - left, x2, y - right, hairpinThickness);
     line(c, x1, y + left, x2, y + right, hairpinThickness);
     c.sky.add(x1, x2, y - half, y + half);
+  }
+
+  void drawMeasureNumber(Canvas& c, size_t measure, double x) {
+    const std::string& number = e_.measures[measure].number;
+    if (number.empty()) return;
+    const double size = 1.7;
+    const double width = measure_(number, TextStyle::measureNumber, size);
+    text(c, number, x, c.sky.top(x, x + width) - 0.5, width, size,
+         TextStyle::measureNumber);
   }
 
   void drawEnding(Canvas& c, const SystemPlan& plan, const Ending& e) {

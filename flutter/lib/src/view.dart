@@ -77,6 +77,7 @@ class ScoreView extends StatefulWidget {
     this.onLongPress,
     this.cursor,
     this.cursorShape = ScoreCursorShape.line,
+    this.cursorColor,
     this.follow = ScoreFollow.turns,
     this.isPlaying = true,
     this.lineAt = 0.5,
@@ -115,6 +116,9 @@ class ScoreView extends StatefulWidget {
   /// painted again. With null in it there is no mark.
   final ValueListenable<ScoreCursor?>? cursor;
   final ScoreCursorShape cursorShape;
+
+  /// Otherwise that of the theme of [texts].
+  final Color? cursorColor;
 
   /// Whether and how to scroll with [cursor], but while the user does. When
   /// this changes from none, the view goes to it.
@@ -1065,6 +1069,7 @@ class _ScoreViewState extends State<ScoreView>
                         texts: widget.texts,
                         space: frame.space,
                         leftEdge: () => frame.toScore(Offset(_scroll.dx, 0)).dx,
+                        layers: widget.layers,
                         repaint: _along,
                       ),
                     ),
@@ -1176,7 +1181,7 @@ class _ScoreViewState extends State<ScoreView>
                     layout: layout,
                     cursor: cursor,
                     shape: widget.cursorShape,
-                    color: widget.texts.theme.cursor,
+                    color: widget.cursorColor ?? widget.texts.theme.cursor,
                     space: space,
                     region: region,
                   ),

@@ -41,6 +41,10 @@ struct PageSize {
 /// The one the file asks for.
 std::optional<PageSize> pageSizeOf(const Score& score);
 
+/// Which measures have their numbers over them: none, the first of each system,
+/// or all, but never the first of the score.
+enum class MeasureNumbers { none, ofSystems, ofMeasures };
+
 /// All lengths are in staff spaces, the distance between two staff lines, with
 /// x to the right and y down.
 struct LayoutOptions {
@@ -62,8 +66,10 @@ struct LayoutOptions {
   bool fileBreaks = false;
 
   bool title = true;
+  /// It is made smaller where it is wider than the paper.
+  double titleSize = 4;
   bool partNames = true;
-  bool measureNumbers = true;
+  MeasureNumbers measureNumbers = MeasureNumbers::ofSystems;
 
   /// Of the lyrics and what is sung in their place, from a quarter to four.
   double lyricScale = 1;

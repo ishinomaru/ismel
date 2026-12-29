@@ -457,6 +457,7 @@ void paintScore(
   List<ScoreLayer> layers = const [],
   ScoreCursor? cursor,
   ScoreCursorShape cursorShape = ScoreCursorShape.line,
+  Color? cursorColor,
 }) {
   if (layout.systemCount == 0) return;
   final size = region.size * space;
@@ -509,7 +510,7 @@ void paintScore(
         layout: layout,
         cursor: AlwaysStoppedAnimation(cursor),
         shape: cursorShape,
-        color: texts.theme.cursor,
+        color: cursorColor ?? texts.theme.cursor,
         space: space,
         region: region,
       ),
@@ -628,21 +629,33 @@ enum ScoreCursorShape {
   /// Over the notes that are played.
   line,
 
+  /// Thin, for a cursor that also goes between the notes
+  /// ([ScoreFollow.line]).
+  hairline,
+
   /// Around the measure, for reading along.
   measure,
 }
 
 /// Draws what is held at the left edge of an endless score: the clef and key of
 /// each staff where the ones written are out of sight, all on paper as wide as
-/// the widest needs.
+/// the widest needs. They are faint, not to be taken for signs of the measure
+/// they stand in, and the [layers] go on over them.
 class HeldPainter extends CustomPainter {
   HeldPainter({
     required this.layout,
     required this.texts,
     required this.space,
     required this.leftEdge,
-    super.repaint,
-  }) : _staffLines = _staffLinesOf(layout);
+    this.layers = const [],
+    Listenable? repaint,
+  }) : _staffLines = _staffLinesOf(layout),
+       super(
+         repaint: Listenable.merge([
+           repaint,
+           for (final layer in layers) layer.repaint,
+         ]),
+       );
 
   final ScoreLayout layout;
   final ScoreTexts texts;
@@ -650,6 +663,7 @@ class HeldPainter extends CustomPainter {
 
   /// Where in the layout the edge is.
   final double Function() leftEdge;
+  final List<ScoreLayer> layers;
 
   final List<({double y, double width})> _staffLines;
 
@@ -675,17 +689,31 @@ class HeldPainter extends CustomPainter {
     final paper = Paint()..color = texts.theme.paper.withValues(alpha: 0.85);
     final ints = layout.held.ints;
     const fields = ScoreLayout.heldFields;
-    for (final item in shown.items) {
-      final staff = staves[ints[item * fields]];
+    final ink = texts.theme.color.withValues(alpha: texts.theme.color.a * 0.5);
+    final strips = [
+      for (final item in shown.items)
+        if (staves[ints[item * fields]] case final staff)
+          Rect.fromLTRB(
+            left,
+            staff.y - 1.5,
+            left + shown.width,
+            staff.y + staff.height + 1.5,
+          ),
+    ];
+    for (final strip in strips) {
       canvas.drawRect(
         Rect.fromLTRB(
           0,
-          (staff.y - 1.5) * space,
-          shown.width * space,
-          (staff.y + staff.height + 1.5) * space,
+          strip.top * space,
+          strip.width * space,
+          strip.bottom * space,
         ),
         paper,
       );
+    }
+    _paintLayers(canvas, strips, left, below: true);
+    for (final item in shown.items) {
+      final staff = staves[ints[item * fields]];
       for (final line in _staffLines) {
         if (line.y < staff.y - 0.1 || line.y > staff.y + staff.height + 0.1) {
           continue;
@@ -694,7 +722,7 @@ class HeldPainter extends CustomPainter {
           Offset(0, line.y * space),
           Offset(shown.width * space, line.y * space),
           Paint()
-            ..color = texts.theme.color
+            ..color = ink
             ..strokeWidth = line.width * space,
         );
       }
@@ -703,15 +731,42 @@ class HeldPainter extends CustomPainter {
           ? ints[next + 1]
           : layout.heldGlyphs.ints.length ~/ ScoreLayout.glyphFields;
       for (var glyph = ints[item * fields + 1]; glyph < end; glyph++) {
-        _paintGlyph(
-          canvas,
-          texts,
-          layout.heldGlyphs,
-          glyph,
-          space,
-          texts.theme.color,
-        );
+        _paintGlyph(canvas, texts, layout.heldGlyphs, glyph, space, ink);
       }
+    }
+    _paintLayers(canvas, strips, left, below: false);
+  }
+
+  void _paintLayers(
+    Canvas canvas,
+    List<Rect> strips,
+    double left, {
+    required bool below,
+  }) {
+    if (!layers.any((layer) => layer.below == below)) return;
+    // One after the other: what spans the staves would else be stronger where
+    // two strips meet.
+    var bottom = double.negativeInfinity;
+    for (final strip in strips) {
+      final region = Rect.fromLTRB(
+        strip.left,
+        max(strip.top, bottom),
+        strip.right,
+        strip.bottom,
+      );
+      bottom = strip.bottom;
+      canvas
+        ..save()
+        ..scale(space)
+        ..translate(-left, 0)
+        ..clipRect(region);
+      for (final layer in layers) {
+        if (layer.below != below) continue;
+        canvas.save();
+        layer.paint(canvas, layout, region);
+        canvas.restore();
+      }
+      canvas.restore();
     }
   }
 
@@ -753,7 +808,8 @@ class HeldPainter extends CustomPainter {
       old.layout != layout ||
       old.texts != texts ||
       old.space != space ||
-      old.leftEdge != leftEdge;
+      old.leftEdge != leftEdge ||
+      !listEquals(old.layers, layers);
 }
 
 /// Draws the cursor where it is in [region], over a [ScorePainter]'s picture,
@@ -777,19 +833,30 @@ class CursorPainter extends CustomPainter {
 
   static const _width = 1.2;
 
+  /// In pixels.
+  static const _hairline = 2.0;
+
   @override
   void paint(Canvas canvas, Size size) {
     final at = cursor.value;
     if (at == null) return;
     final Rect mark;
     switch (shape) {
-      case ScoreCursorShape.line:
+      case ScoreCursorShape.line || ScoreCursorShape.hairline:
         final place = layout.placeOf(at.time);
         if (place == null) return;
         final staves = layout.systemStaves(place.system);
-        final x = at.x ?? place.x;
         // Over the head that starts there.
-        mark = Rect.fromLTRB(x, staves.top - 1, x + _width, staves.bottom + 1);
+        final x = (at.x ?? place.x) + _width / 2;
+        final half = shape == ScoreCursorShape.line
+            ? _width / 2
+            : _hairline / space / 2;
+        mark = Rect.fromLTRB(
+          x - half,
+          staves.top - 1,
+          x + half,
+          staves.bottom + 1,
+        );
       case ScoreCursorShape.measure:
         final box = layout.measureBox(at.time.measure)?.box;
         if (box == null) return;
@@ -801,16 +868,19 @@ class CursorPainter extends CustomPainter {
       (mark.bottomRight - region.topLeft) * space,
     );
     final paint = Paint()..color = color;
-    if (shape == ScoreCursorShape.line) {
+    if (shape != ScoreCursorShape.measure) {
       canvas.drawRect(rect, paint);
-    } else {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(space / 2)),
+      return;
+    }
+    final around = RRect.fromRectAndRadius(rect, Radius.circular(space / 2));
+    canvas
+      ..drawRRect(around, Paint()..color = color.withValues(alpha: color.a / 4))
+      ..drawRRect(
+        around,
         paint
           ..style = PaintingStyle.stroke
-          ..strokeWidth = space * 0.4,
+          ..strokeWidth = max(space * 0.4, 1.5),
       );
-    }
   }
 
   @override

@@ -463,8 +463,12 @@ ismel_layout* ismel_layout_create(
     }
     o.fileBreaks = options->file_breaks != 0;
     o.title = options->title != 0;
+    if (options->title_size > 0) o.titleSize = options->title_size;
     o.partNames = options->part_names != 0;
-    o.measureNumbers = options->measure_numbers != 0;
+    o.measureNumbers =
+        options->measure_numbers == 0   ? MeasureNumbers::none
+        : options->measure_numbers == 2 ? MeasureNumbers::ofMeasures
+                                        : MeasureNumbers::ofSystems;
     if (options->lyric_scale > 0) o.lyricScale = options->lyric_scale;
     if (options->solfege) {
       o.solfege.assign(options->solfege, options->solfege + kSolfegeCount);

@@ -9,6 +9,10 @@ import 'bindings.dart';
 import 'score.dart';
 import 'search.dart';
 
+/// Which measures have their numbers over them: none, the first of each system,
+/// or all, but never the first of the score.
+enum MeasureNumbers { none, ofSystems, ofMeasures }
+
 /// What a text of a score is. In the order of the engine's.
 enum ScoreTextStyle {
   title,
@@ -205,8 +209,9 @@ class ScoreLayout implements Finalizable {
     List<bool>? parts,
     bool fileBreaks = false,
     bool title = true,
+    double titleSize = 4,
     bool partNames = true,
-    bool measureNumbers = true,
+    MeasureNumbers measureNumbers = MeasureNumbers.ofSystems,
     double lyricScale = 1,
     Solfege? solfege,
     LyricText? lyricText,
@@ -219,8 +224,9 @@ class ScoreLayout implements Finalizable {
       ..page_numbers = pageNumbers ? 1 : 0
       ..file_breaks = fileBreaks ? 1 : 0
       ..title = title ? 1 : 0
+      ..title_size = titleSize
       ..part_names = partNames ? 1 : 0
-      ..measure_numbers = measureNumbers ? 1 : 0
+      ..measure_numbers = measureNumbers.index
       ..lyric_scale = lyricScale
       ..solfege = nullptr
       ..parts = nullptr

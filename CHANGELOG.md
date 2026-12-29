@@ -12,6 +12,10 @@ version may change the API.
 - `ScoreView.isPlaying`: a cursor that is only put somewhere does not take the
   view with it.
 - `LayoutOptions::lyricText`: lyrics to be drawn otherwise than written.
+- `LayoutOptions::measureNumbers`: also at every measure.
+- `LayoutOptions::titleSize`.
+- `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
+  the left edge are faint, and layers go on over them.
 
 ## 0.1.0
 
