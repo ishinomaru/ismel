@@ -344,6 +344,24 @@ void main() {
     await tester.pumpWidget(view(row, follow: ScoreFollow.none));
     await tester.pumpAndSettle();
     expect(at(Offset(xOf(there), 0)).dx, inInclusiveRange(0, width));
+
+    // Where a turn is already going to.
+    for (final reveal in [
+      () => controller.reveal(there),
+      () => controller.revealRect(Offset(xOf(there), 1) & Size.zero),
+    ]) {
+      cursor.value = null;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(view(row));
+      cursor.value = const ScoreCursor(there);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      reveal();
+      await tester.pumpWidget(view(row, follow: ScoreFollow.none));
+      await tester.pumpAndSettle();
+      expect(at(Offset(xOf(there), 0)).dx, inInclusiveRange(0, width));
+    }
+    cursor.value = null;
   });
 
   testWidgets('stops a turn when it is not to follow any more', (tester) async {

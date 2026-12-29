@@ -606,6 +606,8 @@ class _ScoreViewState extends State<ScoreView>
   }
 
   void _reveal(ScoreTime time, {required bool animate}) {
+    // Also where a turn after the cursor is on its way there already.
+    _follows = false;
     _followed = null;
     _show(time, playing: false, animate: animate);
   }
@@ -613,6 +615,7 @@ class _ScoreViewState extends State<ScoreView>
   void _revealRect(Rect rect, EdgeInsets covered, {required bool animate}) {
     final frame = _frame;
     if (frame == null) return;
+    _follows = false;
     final padding = frame.padding, size = frame.size;
     final left = max(padding.left, covered.left);
     final right = size.width - max(padding.right, covered.right);
