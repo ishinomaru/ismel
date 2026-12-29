@@ -469,6 +469,7 @@ ismel_layout* ismel_layout_create(
     }
     o.fileBreaks = options->file_breaks != 0;
     o.title = options->title != 0;
+    o.composer = options->composer != 0;
     if (options->title_size > 0) o.titleSize = options->title_size;
     o.partNames = options->part_names != 0;
     o.measureNumbers =

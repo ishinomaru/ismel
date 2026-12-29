@@ -210,6 +210,7 @@ typedef struct {
   int32_t part_count;
   int32_t file_breaks;
   int32_t title;
+  int32_t composer; /* Under the title, if that is drawn. */
   double title_size; /* 0 for 4. */
   int32_t part_names;
   int32_t measure_numbers; /* 0 for none, 1 by system, 2 by measure. */

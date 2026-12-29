@@ -612,7 +612,8 @@ class Drawer {
   }
 
   double drawTitle() {
-    const std::string title = s_.title(), composer = s_.composer();
+    const std::string title = s_.title(),
+                      composer = options_.composer ? s_.composer() : "";
     const double full = out_.width;
     // An endless system is seen from its start.
     const bool endless = width_ <= 0;

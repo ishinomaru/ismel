@@ -66,6 +66,7 @@ struct LayoutOptions {
   bool fileBreaks = false;
 
   bool title = true;
+  bool composer = true;  // Under the title, if that is drawn.
   /// It is made smaller where it is wider than the paper.
   double titleSize = 4;
   bool partNames = true;

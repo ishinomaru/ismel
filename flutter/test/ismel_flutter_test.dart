@@ -246,6 +246,11 @@ void main() {
     expect(layout.width, 100);
     expect(layout.systemCount, greaterThan(1));
     expect(layout.textOf(0), 'Auld Lang Syne');
+    expect(layout.textOf(1), score.composer);
+    final short = ScoreLayout(score, width: 100, composer: false);
+    expect(short.textOf(0), 'Auld Lang Syne');
+    expect(short.textOf(1), isNot(score.composer));
+    short.dispose();
     expect(layout.stavesOf(0).map((s) => s.part), [0, 1, 2, 3]);
     final measures = [
       for (var i = 0; i < layout.systemCount; i++) ...layout.measuresOf(i),

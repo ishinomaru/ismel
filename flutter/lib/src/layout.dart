@@ -209,6 +209,7 @@ class ScoreLayout implements Finalizable {
     List<bool>? parts,
     bool fileBreaks = false,
     bool title = true,
+    bool composer = true,
     double titleSize = 4,
     bool partNames = true,
     MeasureNumbers measureNumbers = MeasureNumbers.ofSystems,
@@ -224,6 +225,7 @@ class ScoreLayout implements Finalizable {
       ..page_numbers = pageNumbers ? 1 : 0
       ..file_breaks = fileBreaks ? 1 : 0
       ..title = title ? 1 : 0
+      ..composer = composer ? 1 : 0
       ..title_size = titleSize
       ..part_names = partNames ? 1 : 0
       ..measure_numbers = measureNumbers.index
