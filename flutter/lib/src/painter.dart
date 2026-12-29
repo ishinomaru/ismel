@@ -167,8 +167,32 @@ class _ItemPainter {
   // The sign of two octaves up is the widest.
   static const _glyphReach = 6.0;
 
-  final _stroke = Paint();
+  final _stroke = Paint()..style = PaintingStyle.stroke;
   final _fill = Paint();
+
+  // Lines and beams are many. Drawn together, by what they have in common, they
+  // cost a renderer little more than one.
+  final _lines = <(Color, double), Path>{};
+  final _beams = <Color, Path>{};
+
+  /// Draws the lines and beams there have been since the last time.
+  void flush() {
+    _lines.forEach((look, path) {
+      final (color, width) = look;
+      canvas.drawPath(
+        path,
+        _stroke
+          ..color = color
+          ..strokeWidth = width,
+      );
+    });
+    _lines.clear();
+    _beams.forEach(
+      (color, path) => canvas.drawPath(path, _fill..color = color),
+    );
+    _beams.clear();
+  }
+
   final _edge = Paint()
     ..style = PaintingStyle.stroke
     ..strokeJoin = StrokeJoin.round;
@@ -184,14 +208,15 @@ class _ItemPainter {
     if (_outside((x1 < x2 ? x1 : x2) - width, (x1 < x2 ? x2 : x1) + width)) {
       return;
     }
-    _stroke
-      ..color = colorOf(ints[i])
-      ..strokeWidth = width * space;
+    final path = _lines[(colorOf(ints[i]), width * space)] ??= Path();
+    void draw(Offset a, Offset b) => path
+      ..moveTo(a.dx, a.dy)
+      ..lineTo(b.dx, b.dy);
     final a = Offset(x1, floats[i + 2]) * space;
     final b = Offset(x2, floats[i + 4]) * space;
     final dash = floats[i + 6] * space;
     if (dash <= 0) {
-      canvas.drawLine(a, b, _stroke);
+      draw(a, b);
       return;
     }
     final length = (b - a).distance;
@@ -199,7 +224,7 @@ class _ItemPainter {
     final step = (b - a) / length;
     for (var at = 0.0; at < length; at += 2 * dash) {
       final stop = at + dash < length ? at + dash : length;
-      canvas.drawLine(a + step * at, a + step * stop, _stroke);
+      draw(a + step * at, a + step * stop);
     }
   }
 
@@ -210,15 +235,12 @@ class _ItemPainter {
     if (_outside(x1, x2)) return;
     final half = floats[i + 5] / 2;
     final y1 = floats[i + 2], y2 = floats[i + 4];
-    canvas.drawPath(
-      Path()..addPolygon([
-        Offset(x1, y1 - half) * space,
-        Offset(x2, y2 - half) * space,
-        Offset(x2, y2 + half) * space,
-        Offset(x1, y1 + half) * space,
-      ], true),
-      _fill..color = colorOf(ints[i]),
-    );
+    (_beams[colorOf(ints[i])] ??= Path()).addPolygon([
+      Offset(x1, y1 - half) * space,
+      Offset(x2, y2 - half) * space,
+      Offset(x2, y2 + half) * space,
+      Offset(x1, y1 + half) * space,
+    ], true);
   }
 
   void curve(int item) {
@@ -345,6 +367,7 @@ class ScorePainter extends _PiecePainter {
 
     paintAll(from?.line, to.line, items.line);
     paintAll(from?.beam, to.beam, items.beam);
+    items.flush();
     paintAll(from?.curve, to.curve, items.curve);
     paintAll(from?.glyph, to.glyph, items.glyph);
     paintAll(from?.text, to.text, items.text);
@@ -412,6 +435,7 @@ class ColorsPainter extends _PiecePainter {
         paintAll(index.glyphs.of(note), from.glyph, to.glyph, items.glyph);
         paintAll(index.texts.of(note), from.text, to.text, items.text);
       }
+      items.flush();
       if (alpha < 1) canvas.restore();
     });
   }
