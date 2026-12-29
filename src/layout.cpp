@@ -1961,7 +1961,13 @@ class Drawer {
     const Chord& to = e_.chords[t.to];
     const Head& head = headOf(from, t.fromNote);
     const Head& end = headOf(to, t.toNote);
-    const int side = tieSide(from, head);
+    int side = tieSide(from, head);
+    // Over the notes too when only one of the stems is out of its way there.
+    if (from.heads.size() == 1 && to.heads.size() == 1 && !from.shared &&
+        !to.shared && !from.onTab && !from.isGrace && from.staff == to.staff &&
+        from.direction != to.direction) {
+      side = 1;
+    }
     const bool starts = !t.incoming && inSystem(plan, t.from);
     const bool ends = inSystem(plan, t.to);
     const double off = side * (from.onTab ? 0.35 : 0.55);

@@ -1053,9 +1053,7 @@ class Reader {
         [](const auto& a, const auto& b) { return a.second < b.second; });
     const Chord written = out_.chords[first->second];
     if (!written.hasStem) return;
-    const auto stem = trimmedText(
-        s_.elements[static_cast<size_t>(written.notes[0])].child("stem"));
-    const int direction = stem == "down" ? -1 : 1;
+    const int direction = written.writtenDirection < 0 ? -1 : 1;
     const int owner =
         direction > 0 ? byStaff.begin()->second : byStaff.rbegin()->second;
     for (const auto& [staff, index] : byStaff) {
@@ -1138,6 +1136,12 @@ class Reader {
     return std::clamp(strokesOf(tremolo), 1, 5);
   }
 
+  /// 1 or -1, or 0 if the file does not say.
+  static int writtenStem(xml_node note) {
+    const auto stem = trimmedText(note.child("stem"));
+    return stem == "up" ? 1 : stem == "down" ? -1 : 0;
+  }
+
   void crossBeam(std::vector<int> group, int strokes) {
     CrossBeam b;
     b.upper = b.lower = out_.chords[group[0]].staff;
@@ -1150,9 +1154,7 @@ class Reader {
       b.upper = std::min(b.upper, c.staff);
       b.lower = std::max(b.lower, c.staff);
       if (c.fixedDirection) fixed = c.fixedDirection;
-      const auto stem = trimmedText(
-          s_.elements[static_cast<size_t>(c.notes[0])].child("stem"));
-      const int here = stem == "up" ? 1 : stem == "down" ? -1 : 0;
+      const int here = c.writtenDirection;
       written = k == 0 || written == here ? here : 2;
     }
     if (b.upper == b.lower) return;
@@ -1197,6 +1199,7 @@ class Reader {
     c.flags = std::max(0, c.type - kQuarter);
     c.hasStem = !c.isRest && c.type >= (c.onTab ? kQuarter + 1 : kHalf) &&
                 trimmedText(e.child("stem")) != "none";
+    c.writtenDirection = writtenStem(e);
     for (const auto b : e.children("beam")) {
       const int number = b.attribute("number").as_int(1);
       if (number < 1 || number > static_cast<int>(c.beams.size())) continue;
@@ -1769,8 +1772,10 @@ class Reader {
                                               : 8;
         }
       } else {
-        c.direction =
-            c.isGrace || c.onTab ? 1 : directionFor(c.top(), c.bottom());
+        const int written = drumStem(c);
+        c.direction = c.isGrace || c.onTab ? 1
+                      : written            ? written
+                                           : directionFor(c.top(), c.bottom());
       }
       if (c.fixedDirection) c.direction = c.fixedDirection;
     }
@@ -1786,6 +1791,11 @@ class Reader {
     for (const int i : all) {
       if (!placed.count(i)) placeSigns({i});
     }
+  }
+
+  /// The way a drum's stem is written to point, or 0.
+  int drumStem(const Chord& c) const {
+    return s_.notes[c.notes[0]].pitch ? 0 : c.writtenDirection;
   }
 
   static int directionFor(int top, int bottom) {
@@ -1823,6 +1833,8 @@ class Reader {
   void groupBeams(const std::vector<int>& all) {
     followBeams(all, [&](const std::vector<int>& group) {
       int top = 1000, bottom = -1000, fixed = 0;
+      // Drums can be written with a stem each way under one beam.
+      const int written = drumStem(out_.chords[group[0]]);
       for (const int i : group) {
         if (out_.chords[i].fixedDirection) {
           fixed = out_.chords[i].fixedDirection;
@@ -1836,7 +1848,7 @@ class Reader {
         if (fixed) {
           c.direction = fixed;
         } else if (!c.shared && !c.isGrace && !c.onTab) {
-          c.direction = directionFor(top, bottom);
+          c.direction = written ? written : directionFor(top, bottom);
         }
       }
       out_.beamGroups.push_back(group);

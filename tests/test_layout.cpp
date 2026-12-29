@@ -435,6 +435,66 @@ void beamsAndStems() {
   CHECK(boxOf(l, 1).y + boxOf(l, 1).height <=
         std::min(l.beams[0].y1, l.beams[0].y2));
 
+  // Drums follow the file, under a beam its first note, and others do not.
+  const auto drum = [](const std::string& step, const char* stem,
+                       const std::string& type) {
+    N out = note("x" + step + "5", type == "half" ? "2" : "1", type);
+    out.afterType = std::string("<stem>") + stem + "</stem>";
+    return out;
+  };
+  const auto stems = [](const Layout& of) {
+    std::string out;
+    for (const LineItem& i : of.lines) {
+      if (i.note == kNoNote || i.y1 == i.y2) continue;  // A ledger line.
+      out += i.y2 < i.y1 ? '^' : 'v';
+    }
+    return out;
+  };
+  CHECK_EQ(stems(layOut(score({drum("G", "up", "half") +
+                               drum("G", "down", "half")}),
+                        plain())),
+           "^v");
+  CHECK_EQ(stems(layOut(score({beamed(drum("G", "up", "eighth"), "begin") +
+                               beamed(drum("G", "down", "eighth"), "end")}),
+                        plain())),
+           "^^");
+  N pitched = note("C6", "4", "half");
+  pitched.afterType = "<stem>up</stem>";
+  CHECK_EQ(stems(layOut(score({pitched}), plain())), "v");
+
+  // A tie between stems that differ is above, but not over another voice.
+  const auto tieSide = [](const Layout& of, NoteId from) {
+    CHECK_EQ(of.curves.size(), 1u);
+    return of.curves[0].y1 < boxOf(of, from).y + 0.5 ? '^' : 'v';
+  };
+  for (const bool up : {true, false}) {
+    CHECK_EQ(tieSide(layOut(score({tied(drum("B", up ? "up" : "down", "half"),
+                                        "start") +
+                                   tied(drum("B", up ? "down" : "up", "half"),
+                                        "stop")}),
+                            plain()),
+                     0),
+             '^');
+  }
+  CHECK_EQ(tieSide(layOut(score({tied(note("E4", "4", "half"), "start"),
+                                 inVoice(note("G4", "4", "half"), "1") +
+                                     backup("4") +
+                                     inVoice(tied(note("E4", "4", "half"),
+                                                  "stop"),
+                                             "2")}),
+                          plain()),
+                   0),
+           'v');
+
+  // Nor over the rest of a chord.
+  CHECK_EQ(tieSide(layOut(score({tied(note("E4", "4", "half"), "start"),
+                                 tied(note("E4", "4", "half"), "stop") +
+                                     chordNote(note("G4", "4", "half")) +
+                                     chordNote(note("G5", "4", "half"))}),
+                          plain()),
+                   0),
+           'v');
+
   // Two voices have their stems apart.
   l = layOut(score({inVoice(note("C5", "4", "half"), "1") + backup("4") +
                     inVoice(note("E4", "4", "half"), "2")}),

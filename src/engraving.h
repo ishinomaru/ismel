@@ -116,6 +116,9 @@ struct Chord {
   /// 1 or -1 where the direction is not free to choose: the chord goes on in
   /// another staff.
   int fixedDirection = 0;
+  /// As written: 1, -1, or 0. Drums follow it where they are the only line of
+  /// music in the measure: what is a foot's is not told by how low it stands.
+  int writtenDirection = 0;
   bool hasStem = false;
   int flags = 0;            // Flags or beams.
   std::vector<Head> heads;  // From the top. A rest has one.
