@@ -669,19 +669,20 @@ class Reader {
 
   void readDynamics(const Impl::Other& o, int staff, xml_node e,
                     xml_node sound) {
+    Playback::Dynamic out;
     for (const auto d : e.children()) {
       if (d.type() != pugi::node_element) continue;
-      Playback::Dynamic out;
-      out.part = o.part;
-      out.staff = staff;
-      out.measure = o.measure;
-      out.at = o.at;
-      out.text = std::strcmp(d.name(), "other-dynamics") == 0 ? trimmedText(d)
-                                                              : d.name();
-      const auto percent = numberIn(sound.attribute("dynamics").value());
-      if (percent && *percent >= 0) out.sound = percent;
-      out_.dynamics.push_back(std::move(out));
+      out.text += std::strcmp(d.name(), "other-dynamics") == 0 ? trimmedText(d)
+                                                               : d.name();
     }
+    const auto percent = numberIn(sound.attribute("dynamics").value());
+    if (percent && *percent >= 0) out.sound = percent;
+    if (out.text.empty() && !out.sound) return;
+    out.part = o.part;
+    out.staff = staff;
+    out.measure = o.measure;
+    out.at = o.at;
+    out_.dynamics.push_back(std::move(out));
   }
 
   void readWedgeWords(const Impl::Other& o, int staff, std::string words) {

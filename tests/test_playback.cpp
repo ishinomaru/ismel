@@ -153,6 +153,9 @@ void directions() {
   const auto words = [](const std::string& s) {
     return direction("<words>" + s + "</words>");
   };
+  const auto together = of({direction("<dynamics><sfz/><p/></dynamics>") + half});
+  CHECK_EQ(together.dynamics.size(), 1u);
+  CHECK_EQ(together.dynamics.at(0).text, "sfzp");
   const auto w = of({words(" Cresc. ") + half + words("dim.") + words("dimly") +
                      wedge("stop")});
   CHECK_EQ(w.wedges.size(), 2u);
