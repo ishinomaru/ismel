@@ -1528,9 +1528,11 @@ class Reader {
       if (staff < 0) continue;
       for (size_t i = 0; i < n.lyrics.size(); ++i) {
         const Lyric& l = n.lyrics[i];
-        if (!l.printed || l.text.empty()) continue;
-        sung[{staff, n.measure, n.onset, l.number, l.above}].emplace(
-            n.voice, shownText(n, static_cast<int>(i)));
+        if (!l.printed) continue;
+        const std::string& text = shownText(n, static_cast<int>(i));
+        if (text.empty()) continue;
+        sung[{staff, n.measure, n.onset, l.number, l.above}].emplace(n.voice,
+                                                                     text);
       }
     }
     // By staff and lower voice, in order: the voices it meets.

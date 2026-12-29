@@ -1845,6 +1845,19 @@ void asWritten() {
   };
   l = layOut(voices("same", "same"), replaced);
   CHECK(textOf(l, "lo")->y > textOf(l, "la")->y + 1);
+  // One that is not drawn keeps the others where they are.
+  replaced.lyricText = [](NoteId note, int, std::string_view text) {
+    return note == 2 ? std::optional<std::string>("")
+                     : std::optional<std::string>(text);
+  };
+  const auto two = [&](const std::string& voice) {
+    return with(inVoice(note("C5", "2"), voice), lyric("la", "")) +
+           with(inVoice(note("C5", "2"), voice), lyric("lo", ""));
+  };
+  l = layOut(score({two("1") + backup("4") + two("2")}), replaced);
+  double lowest = 0;
+  for (const TextItem& t : l.texts) lowest = std::max(lowest, t.y);
+  CHECK_EQ(lowest, textOf(l, "la")->y);
   auto endless = plain();
   endless.title = true;
   endless.titleSize = std::numeric_limits<double>::infinity();
