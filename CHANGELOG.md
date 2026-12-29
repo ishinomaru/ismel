@@ -18,7 +18,7 @@ version may change the API.
   keeps the top of an endless score made larger. `leastSpace` and `mostSpace`
   bound a pinch. A long touch, or one that stops a fling, is no tap.
 - `ScorePlaces.offsetsOf`: several points tied to a measure at once.
-  `ScoreAnchor.lead` may be null.
+  `ScoreAnchor.lead` may be null, as it is without one.
 - `Score.staffCountOf`, `ismel_score_part_staves`.
 - `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
   the left edge are faint, and layers go on over them.

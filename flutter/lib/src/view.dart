@@ -170,7 +170,7 @@ class ScoreView extends StatefulWidget {
 /// the start of what scrolls, with its padding.
 class _Frame {
   /// In a view of [outer], magnified by [zoom].
-  _Frame(ScoreView view, Size outer, {this.zoom = 1})
+  _Frame(ScoreView view, this.outer, {this.zoom = 1})
     : size = outer / zoom,
       layout = view.layout,
       space = view.space,
@@ -182,7 +182,7 @@ class _Frame {
   final EdgeInsets padding;
   final double gap;
   final double zoom;
-  final Size size;
+  final Size outer, size;
 
   // An endless system is drawn in pieces this wide.
   static const _tile = 60.0;
@@ -210,21 +210,19 @@ class _Frame {
       ? layout.pageRect(i)
       : layout.systemRegion(i);
 
-  /// What is drawn of a piece. A layer may reach over the edge of the layout,
-  /// into the padding or the rest of the view, but not over that of a page.
-  Rect drawnOf(int i) {
+  /// Where the layers of a piece are drawn. They may reach over the edge of the
+  /// layout, to wherever the view may end while it is pinched, but not over that
+  /// of a page.
+  Rect layersOf(int i) {
     final region = regionOf(i);
     if (layout.pageCount > 0) return region;
-    final end = size.bottomRight(Offset.zero) - origin;
-    final left = origin.dx / space, top = origin.dy / space;
-    final right = max(end.dx / space - layout.width, padding.right / space);
-    final bottom = max(end.dy / space - layout.height, padding.bottom / space);
+    final reach = outer.longestSide / _ScoreViewState._leastZoom / space;
     final isFirst = i == 0, isLast = i + 1 == count;
     return Rect.fromLTRB(
-      region.left - (!endless || isFirst ? left : 0),
-      region.top - (endless || isFirst ? top : 0),
-      region.right + (!endless || isLast ? right : 0),
-      region.bottom + (endless || isLast ? bottom : 0),
+      region.left - (!endless || isFirst ? reach : 0),
+      region.top - (endless || isFirst ? reach : 0),
+      region.right + (!endless || isLast ? reach : 0),
+      region.bottom + (endless || isLast ? reach : 0),
     );
   }
 
@@ -328,6 +326,9 @@ class _ScoreViewState extends State<ScoreView>
   double? _alongTo, _acrossTo;
   int _turns = 0;
 
+  /// Whether that is after the cursor, and not the host's wish.
+  bool _follows = false;
+
   /// Whether a finger has stopped such a turn, and not to scroll so far.
   bool _isCutOff = false;
 
@@ -393,7 +394,9 @@ class _ScoreViewState extends State<ScoreView>
       _wheeled?.cancel();
       _wheeled = null;
     }
-    if (old.follow != widget.follow && widget.follow == ScoreFollow.none) {
+    if (_follows &&
+        old.follow != widget.follow &&
+        widget.follow == ScoreFollow.none) {
       _stopTurn();
     }
     if (old.layout != layout ||
@@ -674,7 +677,12 @@ class _ScoreViewState extends State<ScoreView>
           : null;
       final over = _turnOver(frame, time.measure, place.x, isNew: isNew);
       if (down != null || over != null) {
-        _scrollTo(down ?? _aim.dy, across: over, animate: animate);
+        _scrollTo(
+          down ?? _aim.dy,
+          across: over,
+          animate: animate,
+          follows: playing,
+        );
       }
       return;
     }
@@ -684,11 +692,12 @@ class _ScoreViewState extends State<ScoreView>
         frame.toContent(Offset(at, 0)).dx - frame.size.width * widget.lineAt,
         // Playing moves it by itself.
         animate: animate && !playing,
+        follows: playing,
       );
       return;
     }
     final to = _turnAcross(frame, at, playing: playing);
-    if (to != null) _scrollTo(to, animate: animate);
+    if (to != null) _scrollTo(to, animate: animate, follows: playing);
   }
 
   /// Where to go for a place along an endless score that is about to be out of
@@ -882,11 +891,17 @@ class _ScoreViewState extends State<ScoreView>
         );
 
   /// To an offset along the way the score goes, and maybe one [across] it.
-  void _scrollTo(double to, {required bool animate, double? across}) {
+  void _scrollTo(
+    double to, {
+    required bool animate,
+    double? across,
+    bool follows = false,
+  }) {
     final frame = _frame;
     // Fingers on it have it.
     if (frame == null || !_along.hasClients || _pinching) return;
     _stopGlide();
+    _follows = follows;
     final goal = to.clamp(0.0, frame.endless ? frame.mostX : frame.mostY);
     final side = _across.hasClients ? across : null;
     final turn = ++_turns;
@@ -916,6 +931,9 @@ class _ScoreViewState extends State<ScoreView>
 
   void _slideAt(double offset) {
     if (!_across.hasClients) return;
+    // What a drag has left of its own way ends here, and [_onScroll] is not
+    // told.
+    if (_dragAxis == _across.position.axis) _dragged = false;
     _sliding = true;
     _across.jumpTo(offset);
     _sliding = false;
@@ -994,6 +1012,7 @@ class _ScoreViewState extends State<ScoreView>
     final other = (sideways ? _gone.dy : _gone.dx).abs();
     if (!_isFree) {
       _isFree = other > kPanSlop || (other > kTouchSlop && other > main / 2);
+      if (_isFree) _stopSlide();
       return;
     }
     final by = sideways ? event.localDelta.dy : event.localDelta.dx;
@@ -1153,7 +1172,8 @@ class _ScoreViewState extends State<ScoreView>
       onLongPressStart: onLongPress == null
           ? null
           : (d) {
-              if (!_several) _tell(onLongPress, d);
+              // Without a finger it is a screen reader's.
+              if (!_several || _pointers.isEmpty) _tell(onLongPress, d);
             },
       child: child,
     );
@@ -1291,7 +1311,7 @@ class _ScoreViewState extends State<ScoreView>
 
   Widget _piece(_Frame frame, int i) {
     final cursor = widget.cursor, colors = widget.colors;
-    final place = frame.regionOf(i), region = frame.drawnOf(i);
+    final region = frame.regionOf(i), wide = frame.layersOf(i);
     final (:first, :end) = _systemsIn(i);
     final space = frame.space;
     // Apart, so that a moving cursor leaves the picture of the score.
@@ -1301,12 +1321,20 @@ class _ScoreViewState extends State<ScoreView>
       final some = widget.layers.where((l) => l.below == below).toList();
       return some.isEmpty
           ? null
-          : apart(
-              LayersPainter(
-                layers: some,
-                layout: layout,
-                space: space,
-                region: region,
+          : Positioned(
+              left: (wide.left - region.left) * space,
+              top: (wide.top - region.top) * space,
+              width: wide.width * space,
+              height: wide.height * space,
+              child: ClipRect(
+                child: apart(
+                  LayersPainter(
+                    layers: some,
+                    layout: layout,
+                    space: space,
+                    region: wide,
+                  ),
+                ),
               ),
             );
     }
@@ -1315,8 +1343,6 @@ class _ScoreViewState extends State<ScoreView>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (layout.pageCount > 0) ColoredBox(color: widget.texts.theme.paper),
-          ?layers(below: true),
           apart(
             ScorePainter(
               layout: layout,
@@ -1351,22 +1377,19 @@ class _ScoreViewState extends State<ScoreView>
                 region: region,
               ),
             ),
-          ?layers(below: false),
         ],
       ),
     );
     return SizedBox.fromSize(
-      size: place.size * space,
+      size: region.size * space,
       child: Stack(
+        fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            left: (region.left - place.left) * space,
-            top: (region.top - place.top) * space,
-            width: region.width * space,
-            height: region.height * space,
-            child: picture,
-          ),
+          if (layout.pageCount > 0) ColoredBox(color: widget.texts.theme.paper),
+          ?layers(below: true),
+          picture,
+          ?layers(below: false),
         ],
       ),
     );

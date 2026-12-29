@@ -526,15 +526,20 @@ class ScoreLayout implements Finalizable {
   ({Rect box, int system})? boxOf(int note) {
     final n = notes.ints;
     final f = notes.floats;
-    for (var i = 0; i < n.length; i += noteFields) {
-      if (n[i] != note) continue;
-      return (
-        box: Rect.fromLTWH(f[i + 2], f[i + 3], f[i + 4], f[i + 5]),
-        system: n[i + 1],
-      );
-    }
-    return null;
+    final places = _places ??= {
+      for (var i = n.length - noteFields; i >= 0; i -= noteFields) n[i]: i,
+    };
+    final i = places[note];
+    return i == null
+        ? null
+        : (
+            box: Rect.fromLTWH(f[i + 2], f[i + 3], f[i + 4], f[i + 5]),
+            system: n[i + 1],
+          );
   }
+
+  /// By note, where it is in [notes].
+  Map<int, int>? _places;
 
   /// The note at a point, or the nearest within [reach].
   int? noteAt(Offset point, {double reach = 1}) {

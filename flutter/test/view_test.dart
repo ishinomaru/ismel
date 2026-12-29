@@ -181,8 +181,10 @@ void main() {
 
   testWidgets('takes the tap of a screen reader', (tester) async {
     final semantics = tester.ensureSemantics();
-    var taps = 0;
-    await tester.pumpWidget(view(column, onTap: (_) => taps++));
+    var taps = 0, holds = 0;
+    await tester.pumpWidget(
+      view(column, onTap: (_) => taps++, onLongPress: (_) => holds++),
+    );
     tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
     expect(taps, 1);
     // Also after two fingers.
@@ -193,6 +195,10 @@ void main() {
     expect(taps, 1);
     tester.semantics.tap(find.semantics.byAction(SemanticsAction.tap));
     expect(taps, 2);
+    tester.semantics.longPress(
+      find.semantics.byAction(SemanticsAction.longPress),
+    );
+    expect(holds, 1);
     semantics.dispose();
   });
 
@@ -272,6 +278,72 @@ void main() {
     await tester.pumpAndSettle();
     final y = pages.systemStaves(place?.system ?? 0).top;
     expect(at(Offset(place?.x ?? 0, y)).dy, inInclusiveRange(0, height));
+  });
+
+  // What goes on across ends without a word when the view is moved across.
+  testWidgets('follows after what went on across was moved', (tester) async {
+    Future<void> fling(Offset by) async {
+      final finger = await tester.startGesture(const Offset(400, 350));
+      var before = corner();
+      for (var i = 0; i < 5; i++) {
+        // The finger's from here on, whatever moved it before.
+        if (i == 4) before = corner();
+        await finger.moveBy(by, timeStamp: Duration(milliseconds: 16 * i));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect((corner() - before).dx * 40, moreOrLessEquals(-by.dx, epsilon: 1));
+      await finger.up(timeStamp: const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    Future<void> follows() async {
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      for (final measure in [3, 8, score.measureCount - 1]) {
+        final time = (measure: measure, at: 0.0);
+        cursor.value = ScoreCursor(time);
+        await tester.pumpAndSettle();
+        final place = pages.placeOf(time)!;
+        final y = pages.systemStaves(place.system).top;
+        expect(at(Offset(place.x, y)).dy, inInclusiveRange(0, height));
+      }
+      await tester.pumpWidget(const SizedBox());
+      cursor.value = null;
+    }
+
+    // While it turns across.
+    await tester.pumpWidget(view(pages, space: 40));
+    cursor.value = const ScoreCursor((measure: 0, at: 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await fling(const Offset(20, -25));
+    await follows();
+
+    // By the host.
+    for (final (by, animate) in [
+      (const Offset(-25, 0), true),
+      (const Offset(-25, 0), false),
+      // Across as the way that is not dragged.
+      (const Offset(-17, -30), true),
+      (const Offset(-17, -30), false),
+    ]) {
+      await tester.pumpWidget(view(pages, space: 40));
+      await fling(by);
+      final top = corner();
+      controller.revealRect(
+        Offset(0, top.dy + 1) & Size.zero,
+        animate: animate,
+      );
+      await follows();
+    }
+  });
+
+  testWidgets('goes where the host wants, also when it is not to follow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(view(row));
+    controller.reveal(there);
+    await tester.pumpWidget(view(row, follow: ScoreFollow.none));
+    await tester.pumpAndSettle();
+    expect(at(Offset(xOf(there), 0)).dx, inInclusiveRange(0, width));
   });
 
   testWidgets('stops a turn when it is not to follow any more', (tester) async {
@@ -1755,6 +1827,43 @@ void main() {
       CursorPainter,
       LayersPainter,
     ]);
+  });
+
+  testWidgets('keeps its picture while it is pinched', (tester) async {
+    for (final layout in [row, column]) {
+      final order = <String>[];
+      final layers = [_Logged(order, 'over')];
+      await tester.pumpWidget(
+        view(
+          layout,
+          space: 6,
+          layers: layers,
+          holdSigns: false,
+          onZoom: (_) {},
+        ),
+      );
+      final a = await tester.startGesture(const Offset(350, 300));
+      final b = await tester.startGesture(const Offset(450, 300), pointer: 7);
+      await tester.pump();
+      ScorePainter painter() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((w) => w.painter)
+          .whereType<ScorePainter>()
+          .first;
+      final before = painter();
+      order.clear();
+      // In, so that no other piece comes into sight.
+      for (var i = 0; i < 10; i++) {
+        await a.moveBy(const Offset(-10, 0));
+        await b.moveBy(const Offset(10, 0));
+        await tester.pump();
+      }
+      expect(order, isEmpty);
+      expect(painter().shouldRepaint(before), isFalse);
+      await a.up();
+      await b.up();
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   // A mark over the highest note, or beside the last measure.
