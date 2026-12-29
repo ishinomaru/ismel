@@ -275,7 +275,8 @@ class Reader {
                        first.staff, m, {});
         } else if (name == "tremolo") {
           const std::string_view type = typeOf(m);
-          if (type.empty() || type == "single") {
+          // One that starts between two notes and is not finished is alone.
+          if (type.empty() || type == "single" || type == "start") {
             strokes = std::clamp(intOf(m).value_or(3), 0, 8);
           }
         } else if (name == "arpeggiate") {

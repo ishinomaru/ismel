@@ -353,6 +353,11 @@ void elsewhere() {
   const auto tremolo = of({half("C5", "start") + half("E5", "stop")});
   CHECK_EQ(tremolo.alternations.size(), 1u);
   CHECK(!tremolo.tones.at(0).tuplet);
+  // One without the other is repeated on its own.
+  const auto alone = of({half("C5", "start") + note("E5", "2")});
+  CHECK(alone.alternations.empty());
+  CHECK(!alone.tones.at(0).stroke.isZero());
+  CHECK(alone.tones.at(1).stroke.isZero());
 
   std::string slurred = note("C5", "4", "half");
   slurred.insert(slurred.rfind("</note>"),

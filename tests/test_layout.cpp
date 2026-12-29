@@ -1815,6 +1815,46 @@ void asWritten() {
   CHECK_EQ(held.size(), 1u);
   CHECK(held.at(0).x2 > boxOf(l, 1).x && held.at(0).x2 < boxOf(l, 2).x);
 
+  // Else it goes on to the next syllable of the verse, whatever the others
+  // sing in between: `heldTo` is the last note it is under.
+  const auto heldTo = [&](const std::vector<std::string>& measures,
+                          LayoutOptions o) {
+    const auto l = layOut(score(measures), o);
+    double end = 0;
+    for (const LineItem& i : l.lines) {
+      if (i.note == 0 && i.y1 == i.y2) end = std::max(end, i.x2);
+    }
+    int last = 0;
+    for (int id = 0; id < 2 * static_cast<int>(measures.size()); ++id) {
+      if (boxOf(l, id).x < end) last = id;
+    }
+    return last;
+  };
+  const auto verses = [&](const std::string& numbers) {
+    std::string all;
+    for (const char v : numbers) {
+      all += lyric("la", "", std::string(1, v));
+    }
+    return with(note("G4", "2"), all);
+  };
+  const std::string first =
+      with(note("G4", "2"), lyric("ah", "start") + lyric("oh", "", "2"));
+  const std::string bare = note("G4", "2");
+  CHECK_EQ(heldTo({first + verses("2"), verses("2") + verses("12")}, plain()), 2);
+  // One that the verse is not heard after ends where the others go on.
+  CHECK_EQ(heldTo({first + bare, verses("2") + bare}, plain()), 1);
+  CHECK_EQ(heldTo({first + bare, bare + bare}, plain()), 3);
+  // Nor is it held in a measure that is only for the others.
+  CHECK_EQ(heldTo({first + bare, verses("2") + bare, verses("1") + bare},
+                  plain()),
+           1);
+  // What the notes are called is not sung.
+  const auto degrees = sung();
+  CHECK_EQ(heldTo({with(note("G4", "2"), lyric("ah", "start")) + bare,
+                   bare + bare},
+                  degrees),
+           3);
+
   // Verses by number, and a line for each of two voices.
   l = layOut(score({with(note("G4", "2"), lyric("both", "", "2")) +
                     with(note("G4", "2"),

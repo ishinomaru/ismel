@@ -717,8 +717,9 @@ class Drawer {
   void findLastSyllables() {
     for (const Chord& c : e_.chords) {
       for (const Syllable& s : c.lyrics) {
-        if (s.text.empty()) continue;
-        auto& last = lastSyllable_[{c.staff, s.above, s.verse}];
+        if (s.text.empty() && !s.ends) continue;
+        auto& last = (s.ends ? lastEnd_ : lastSyllable_)[{c.staff, s.above,
+                                                          s.verse}];
         last = std::max(last, std::pair{c.measure, c.onset});
       }
     }
@@ -2362,8 +2363,8 @@ class Drawer {
         if (open->hyphen) {
           drawHyphens(canvas, right, left, y - 0.6 * scale,
                       open->chord->notes[0]);
-        } else if (!drawExtender(canvas, plan, *open->chord, right, left - 0.4,
-                                 measure, until, through, y)) {
+        } else if (!drawExtender(canvas, plan, *open->chord, verse, above, right,
+                                 left - 0.4, measure, until, through, y)) {
           open.reset();
         }
       };
@@ -2423,16 +2424,49 @@ class Drawer {
     const Chord* chord;
   };
 
-  /// A line under the notes a syllable is held through, to the last one
-  /// before (`measure`, `until`), or `through` that. Returns whether nothing ended it by then.
+  /// Whether the line of music of `sung` has syllables in a measure, and none
+  /// of them in `verse`: a verse that is not sung in it is not held in it.
+  bool isOfOthers(const Note& sung, int staff, size_t m, int verse,
+                  bool above) const {
+    bool others = false;
+    for (const int i : e_.columns[staff][m]) {
+      const Chord& x = e_.chords[i];
+      if (x.lyrics.empty() || !sameLine(s_.notes[x.notes[0]], sung)) continue;
+      for (const Syllable& s : x.lyrics) {
+        if (s.verse == verse && s.above == above) return false;
+        others = others || isSung(s);
+      }
+    }
+    return others;
+  }
+
+  /// Not what the note is called.
+  static bool isSung(const Syllable& s) {
+    return s.style != TextStyle::solfege && !s.text.empty();
+  }
+
+  /// A line under the notes a syllable is held through, to the last one before
+  /// (`measure`, `until`), or `through` that. The last of a verse is not held
+  /// past where the others go on. Returns whether nothing ended it by then.
   bool drawExtender(Canvas& canvas, const SystemPlan& plan, const Chord& c,
-                    double from, double limit, size_t measure,
-                    const Rational& until, bool through, double y) const {
+                    int verse, bool above, double from, double limit,
+                    size_t measure, const Rational& until, bool through,
+                    double y) const {
     const Note& sung = s_.notes[c.notes[0]];
+    const std::pair place{c.measure, c.onset};
+    const auto comesAfter = [&](const auto& places) {
+      const auto last = places.find({c.staff, above, verse});
+      return last != places.end() && last->second > place;
+    };
+    const bool goesOn = comesAfter(lastSyllable_) || comesAfter(lastEnd_);
     double to = from;
     bool held = true;
     for (size_t m = std::max(plan.first, c.measure);
          held && m < plan.last && m <= measure; ++m) {
+      if (m != c.measure && isOfOthers(sung, c.staff, m, verse, above)) {
+        held = false;
+        break;
+      }
       for (const int i : e_.columns[c.staff][m]) {
         const Chord& x = e_.chords[i];
         if (m == c.measure && x.onset <= c.onset) continue;
@@ -2440,7 +2474,9 @@ class Drawer {
           break;
         }
         if (!sameLine(s_.notes[x.notes[0]], sung)) continue;
-        if (x.isRest) {
+        if (x.isRest ||
+            (!goesOn &&
+             std::any_of(x.lyrics.begin(), x.lyrics.end(), isSung))) {
           held = false;
           break;
         }
@@ -2871,6 +2907,8 @@ class Drawer {
   /// The time of a verse's last syllable, by staff, side and verse.
   std::map<std::tuple<int, bool, int>, std::pair<size_t, Rational>>
       lastSyllable_;
+  /// And that of the last place a line under it is said to end at.
+  std::map<std::tuple<int, bool, int>, std::pair<size_t, Rational>> lastEnd_;
   double end_ = 0;  // Of the staff lines of the system being drawn.
   /// Syllables still held or to be continued where the last system ended, by
   /// staff and side, then verse.

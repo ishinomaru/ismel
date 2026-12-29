@@ -719,8 +719,9 @@ void Score::Impl::findPercussion() {
     const auto part = byId.find(sp.attribute("id").value());
     if (part == byId.end()) continue;
     for (const auto m : sp.children("midi-instrument")) {
-      if (intOf(m.child("midi-channel")) == 10 ||
-          intOf(m.child("midi-unpitched")).value_or(0) > 0) {
+      // Channel 10 says nothing: files that number their channels through give
+      // it to the tenth part, whatever that is.
+      if (intOf(m.child("midi-unpitched")).value_or(0) > 0) {
         part->second->percussion = true;
       }
     }

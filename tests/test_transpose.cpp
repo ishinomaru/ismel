@@ -260,11 +260,17 @@ void stavesAndStrings() {
   // Percussion stays: by its clef, and by its instrument.
   const std::string drums = "<clef><sign>percussion</sign></clef>";
   CHECK_EQ(names(transposed(in(drums, {quarters({"C4"})}), {2, false})), "C4");
-  std::string xml = in(key(0), {quarters({"C4"})}).toXml();
-  xml.insert(xml.find("</score-part>"),
-             "<midi-instrument id=\"I\"><midi-channel>10</midi-channel>"
-             "</midi-instrument>");
-  s = transposed(parsed(xml), {2, true});
+  const auto playedBy = [&](const std::string& instrument) {
+    std::string xml = in(key(0), {quarters({"C4"})}).toXml();
+    xml.insert(xml.find("</score-part>"),
+               "<midi-instrument id=\"I\">" + instrument + "</midi-instrument>");
+    return parsed(xml);
+  };
+  // The tenth part of a file may be on channel 10 and is no drum for it.
+  const std::string tenth = "<midi-channel>10</midi-channel>";
+  CHECK_EQ(names(transposed(playedBy(tenth), {2, false})), "D4");
+  s = transposed(playedBy(tenth + "<midi-unpitched>37</midi-unpitched>"),
+                 {2, true});
   CHECK_EQ(names(s), "C4");
   CHECK_EQ(at(s, 0).key->fifths, 0);
 
