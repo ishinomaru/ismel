@@ -51,6 +51,7 @@ void main() {
     ScoreLayout layout, {
     double space = 12,
     ScoreFollow follow = ScoreFollow.turns,
+    bool isPlaying = true,
     EdgeInsets padding = EdgeInsets.zero,
     TextDirection direction = TextDirection.ltr,
     ValueChanged<Offset>? onTap,
@@ -75,6 +76,7 @@ void main() {
           space: space,
           cursor: cursor,
           follow: follow,
+          isPlaying: isPlaying,
           lineAt: lineAt,
           holdSigns: holdSigns,
           padding: padding,
@@ -428,6 +430,27 @@ void main() {
       expect(corner(), before);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('does not go with a cursor that is only put somewhere', (
+    tester,
+  ) async {
+    Widget shown({required bool isPlaying}) =>
+        view(row, follow: ScoreFollow.line, isPlaying: isPlaying);
+    await tester.pumpWidget(shown(isPlaying: false));
+    cursor.value = const ScoreCursor(there);
+    await tester.pumpAndSettle();
+    expect(corner(), Offset.zero);
+    controller.reveal(there);
+    await tester.pumpAndSettle();
+    expect(at(Offset(xOf(there), 0)).dx, closeTo(width / 2, 0.1));
+
+    await tester.drag(find.byType(ScoreView), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(at(Offset(xOf(there), 0)).dx, greaterThan(width / 2 + 100));
+    await tester.pumpWidget(shown(isPlaying: true));
+    await tester.pumpAndSettle();
+    expect(at(Offset(xOf(there), 0)).dx, closeTo(width / 2, 0.1));
   });
 
   testWidgets('opens at the cursor, and goes back when it follows again', (

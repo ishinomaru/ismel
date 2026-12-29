@@ -9,6 +9,8 @@ version may change the API.
   from C and Dart.
 - `Playback`: a crescendo or diminuendo written as words is a wedge, and slides
   tell which note they leave.
+- `ScoreView.isPlaying`: a cursor that is only put somewhere does not take the
+  view with it.
 - `LayoutOptions::lyricText`: lyrics to be drawn otherwise than written.
 
 ## 0.1.0

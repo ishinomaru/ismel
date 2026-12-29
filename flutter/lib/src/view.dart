@@ -78,6 +78,7 @@ class ScoreView extends StatefulWidget {
     this.cursor,
     this.cursorShape = ScoreCursorShape.line,
     this.follow = ScoreFollow.turns,
+    this.isPlaying = true,
     this.lineAt = 0.5,
     this.holdSigns = true,
     this.layers = const [],
@@ -118,6 +119,10 @@ class ScoreView extends StatefulWidget {
   /// Whether and how to scroll with [cursor], but while the user does. When
   /// this changes from none, the view goes to it.
   final ScoreFollow follow;
+
+  /// Whether [cursor] moves by itself. While it does not, the view stays where
+  /// it is, but for what [ScoreViewController] does.
+  final bool isPlaying;
 
   /// Where the line stands of [ScoreFollow.line], from 0 at the left edge to 1.
   final double lineAt;
@@ -339,6 +344,7 @@ class _ScoreViewState extends State<ScoreView>
         old.space != widget.space ||
         old.cursor != widget.cursor ||
         old.follow != widget.follow ||
+        old.isPlaying != widget.isPlaying ||
         old.lineAt != widget.lineAt) {
       _goToCursor();
     }
@@ -524,6 +530,7 @@ class _ScoreViewState extends State<ScoreView>
     if (cursor == null) _followed = null;
     if (cursor == null ||
         widget.follow == ScoreFollow.none ||
+        !widget.isPlaying ||
         _dragged ||
         _pinching ||
         _wheeled != null) {
