@@ -59,6 +59,7 @@ class Note {
     required this.measure,
     required this.staff,
     required this.start,
+    required this.onset,
     required this.duration,
     required this.pitch,
     required this.midi,
@@ -78,6 +79,9 @@ class Note {
 
   /// From the start of the score, in whole notes.
   final double start;
+
+  /// From the start of its measure, exactly: in lowest terms, of a whole note.
+  final ({int numerator, int denominator}) onset;
   final double duration;
 
   /// Null for a rest or an unpitched note.
@@ -264,6 +268,33 @@ class Score implements Finalizable {
     return (measure: measure, at: wholes - measureStart(measure));
   }
 
+  /// As its file has them, or ''.
+  String get title => _line(ismel_score_title);
+  String get composer => _line(ismel_score_composer);
+
+  String _line(Pointer<Utf8> Function(Pointer<ismel_score>) read) {
+    final text = read(handle);
+    if (text == nullptr) throw const OutOfMemoryError();
+    try {
+      // As the file may hold what is not UTF-8.
+      return utf8.decode(
+        text.cast<Uint8>().asTypedList(text.length),
+        allowMalformed: true,
+      );
+    } finally {
+      ismel_string_free(text);
+    }
+  }
+
+  /// The time signature in force at the start of a measure, in the first part:
+  /// (5, 8) for 3+2/8, and (7, 8) for 2/4 + 3/8. Null without one.
+  ({int beats, int beatType})? timeSignatureOf(int measure) => using((arena) {
+    final beats = arena<Int32>(), type = arena<Int32>();
+    return ismel_score_time_signature(handle, measure, beats, type) == 0
+        ? null
+        : (beats: beats.value, beatType: type.value);
+  });
+
   int get noteCount => ismel_score_note_count(handle);
 
   /// The page its file asks for, or null.
@@ -317,8 +348,15 @@ class Score implements Finalizable {
     }
   });
 
-  Note? note(int id) => using((arena) {
+  Note? note(int id) => using((arena) => _read(id, arena<ismel_note>()));
+
+  /// All of them, rests included, by part, measure and the order of the file.
+  List<Note> notes() => using((arena) {
     final n = arena<ismel_note>();
+    return [for (var id = 0; id < noteCount; id++) ?_read(id, n)];
+  });
+
+  Note? _read(int id, Pointer<ismel_note> n) {
     if (ismel_score_note(handle, id, n) == 0) return null;
     final x = n.ref;
     return Note(
@@ -327,6 +365,7 @@ class Score implements Finalizable {
       measure: x.measure,
       staff: x.staff,
       start: x.start,
+      onset: (numerator: x.onset_numerator, denominator: x.onset_denominator),
       duration: x.duration,
       pitch: x.step == 0
           ? null
@@ -337,7 +376,7 @@ class Score implements Finalizable {
       isGrace: x.is_grace != 0,
       tiedTo: x.tied_to < 0 ? null : x.tied_to,
     );
-  });
+  }
 
   /// Moves a note, and those tied to it.
   EditResult setPitch(int id, Pitch pitch) =>

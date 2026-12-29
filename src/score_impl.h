@@ -45,6 +45,9 @@ struct Score::Impl {
   /// line of music `id` is in.
   NoteId besideInLine(NoteId id, int step) const;
 
+  std::string title() const;
+  std::string composer() const;
+
  private:
   /// By measure: where the first of its run of endings starts, for a measure
   /// that starts a later one. Empty for any other.

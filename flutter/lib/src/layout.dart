@@ -65,6 +65,10 @@ class Solfege {
 typedef MeasureText =
     double Function(String text, ScoreTextStyle style, double size);
 
+/// What to draw in place of the `text` of a note's lyric, by its index there;
+/// null for what is written.
+typedef LyricText = String? Function(int note, int lyric, String text);
+
 /// A list of items, seen as its integers and as its floats.
 typedef Items = ({Int32List ints, Float32List floats});
 
@@ -191,7 +195,8 @@ class ScoreLayout implements Finalizable {
   /// pages of that size instead, one under the other, and [fileBreaks] turns
   /// them where the file does. [parts] tells which to show,
   /// by index; null for all. [lyricScale] is from a quarter to four. With
-  /// [solfege], each voice has a line of it under the lyrics.
+  /// [solfege], each voice has a line of it under the lyrics. [lyricText] is
+  /// for lyrics to be drawn otherwise than the score has them.
   factory ScoreLayout(
     Score score, {
     double width = 0,
@@ -204,6 +209,7 @@ class ScoreLayout implements Finalizable {
     bool measureNumbers = true,
     double lyricScale = 1,
     Solfege? solfege,
+    LyricText? lyricText,
     MeasureText? measureText,
   }) => using((arena) {
     final options = arena<ismel_layout_options>();
@@ -220,6 +226,7 @@ class ScoreLayout implements Finalizable {
       ..parts = nullptr
       ..part_count = 0
       ..context = nullptr
+      ..lyric_text = nullptr
       ..measure_text = nullptr;
     if (page != null) {
       final size = arena<ismel_page_size>();
@@ -266,6 +273,24 @@ class ScoreLayout implements Finalizable {
       );
       options.ref.measure_text = callable.nativeFunction;
     }
+    NativeCallable<ismel_lyric_text>? lyrics;
+    if (lyricText != null) {
+      lyrics = NativeCallable<ismel_lyric_text>.isolateLocal((
+        Pointer<Void> _,
+        int note,
+        int lyric,
+        Pointer<Uint8> text,
+        int length,
+      ) {
+        final other = lyricText(
+          note,
+          lyric,
+          utf8.decode(text.asTypedList(length), allowMalformed: true),
+        );
+        return other == null ? nullptr : other.toNativeUtf8(allocator: arena);
+      });
+      options.ref.lyric_text = lyrics.nativeFunction;
+    }
     try {
       final handle = ismel_layout_create(score.handle, options);
       if (handle == nullptr) throw const OutOfMemoryError();
@@ -276,6 +301,7 @@ class ScoreLayout implements Finalizable {
       );
     } finally {
       callable?.close();
+      lyrics?.close();
     }
   });
 

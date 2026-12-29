@@ -493,6 +493,43 @@ std::optional<Rational> TimeSignature::length() const {
   return sum;
 }
 
+std::optional<TimeSignature::Beats> TimeSignature::beats() const {
+  const auto whole = length();
+  if (!whole) return std::nullopt;
+  Beats out{0, 1};
+  for (const Group& g : groups) out.type = std::max(out.type, g.beatType);
+  // Beat types that are no powers of two may not divide one another.
+  const Rational count = *whole * Rational(out.type);
+  if (count.denominator() != 1) {
+    return Beats{static_cast<int>(whole->numerator()),
+                 static_cast<int>(whole->denominator())};
+  }
+  out.count = static_cast<int>(count.numerator());
+  return out;
+}
+
+std::string Score::title() const { return impl_->title(); }
+std::string Score::composer() const { return impl_->composer(); }
+
+std::string Score::Impl::title() const {
+  const auto root = document.document_element();
+  const std::string title =
+      trimmedText(root.child("work").child("work-title"));
+  return title.empty() ? trimmedText(root.child("movement-title")) : title;
+}
+
+std::string Score::Impl::composer() const {
+  std::string out;
+  for (const auto c : document.document_element()
+                          .child("identification")
+                          .children("creator")) {
+    if (std::string_view(c.attribute("type").value()) == "composer") {
+      out = trimmedText(c);
+    }
+  }
+  return out;
+}
+
 const std::optional<KeySignature>& Attributes::keyFor(int staff) const {
   const auto found = staffKeys.find(staff);
   return found == staffKeys.end() ? key : found->second;

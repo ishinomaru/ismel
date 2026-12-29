@@ -74,6 +74,12 @@ struct LayoutOptions {
   /// Empty for none.
   std::vector<std::string> solfege;
 
+  /// What to draw in place of the text of a note's lyric, by its index there;
+  /// nothing for what is written. The score stays as it is.
+  std::function<std::optional<std::string>(NoteId note, int lyric,
+                                           std::string_view text)>
+      lyricText;
+
   /// How wide `text` is in the font the host draws `style` with, its em `size`
   /// staff spaces. Without one the width is estimated.
   std::function<double(std::string_view text, TextStyle style, double size)>

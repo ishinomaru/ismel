@@ -39,10 +39,17 @@ final class ismel_note extends Struct {
   external int is_grace;
   @Int32()
   external int tied_to;
+  @Int64()
+  external int onset_numerator;
+  @Int64()
+  external int onset_denominator;
 }
 
 typedef ismel_measure_text =
     Double Function(Pointer<Void>, Pointer<Uint8>, Int32, Int32, Double);
+
+typedef ismel_lyric_text =
+    Pointer<Utf8> Function(Pointer<Void>, Int32, Int32, Pointer<Uint8>, Int32);
 
 final class ismel_page_size extends Struct {
   @Double()
@@ -81,6 +88,7 @@ final class ismel_layout_options extends Struct {
   external Pointer<Pointer<Utf8>> solfege;
   external Pointer<NativeFunction<ismel_measure_text>> measure_text;
   external Pointer<Void> context;
+  external Pointer<NativeFunction<ismel_lyric_text>> lyric_text;
 }
 
 final class ismel_layout_items extends Struct {
@@ -154,6 +162,12 @@ external Pointer<Utf8> ismel_score_playback(
   Pointer<Int64> length,
 );
 
+@Native<Pointer<Utf8> Function(Pointer<ismel_score>)>()
+external Pointer<Utf8> ismel_score_title(Pointer<ismel_score> score);
+
+@Native<Pointer<Utf8> Function(Pointer<ismel_score>)>()
+external Pointer<Utf8> ismel_score_composer(Pointer<ismel_score> score);
+
 @Native<Void Function(Pointer<Utf8>)>()
 external void ismel_string_free(Pointer<Utf8> string);
 
@@ -208,6 +222,16 @@ external double ismel_score_measure_length(
 external double ismel_score_measure_start(
   Pointer<ismel_score> score,
   int measure,
+);
+
+@Native<
+  Int32 Function(Pointer<ismel_score>, Int32, Pointer<Int32>, Pointer<Int32>)
+>()
+external int ismel_score_time_signature(
+  Pointer<ismel_score> score,
+  int measure,
+  Pointer<Int32> beats,
+  Pointer<Int32> beat_type,
 );
 
 @Native<Int32 Function(Pointer<ismel_score>)>()

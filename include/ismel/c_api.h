@@ -51,6 +51,9 @@ ISMEL_API char* ismel_score_xml(const ismel_score* score,
 ISMEL_API char* ismel_score_playback(const ismel_score* score,
                                      int64_t* length);
 ISMEL_API void ismel_string_free(char* string);
+/* As its file has them, or empty. To be freed as above. */
+ISMEL_API char* ismel_score_title(const ismel_score* score);
+ISMEL_API char* ismel_score_composer(const ismel_score* score);
 
 ISMEL_API int32_t ismel_score_part_count(const ismel_score* score);
 /* Good until the score is edited or freed. Empty for an unknown part. */
@@ -64,6 +67,11 @@ ISMEL_API double ismel_score_measure_length(const ismel_score* score,
  * measure past it, and 0 for one before it. */
 ISMEL_API double ismel_score_measure_start(const ismel_score* score,
                                            int32_t measure);
+/* The time signature in force at the start of a measure, in the first part, as
+ * TimeSignature::beats. 0 without one, and then nothing is written. */
+ISMEL_API int32_t ismel_score_time_signature(const ismel_score* score,
+                                             int32_t measure, int32_t* beats,
+                                             int32_t* beat_type);
 ISMEL_API int32_t ismel_score_note_count(const ismel_score* score);
 
 /* Times are in whole notes. */
@@ -81,6 +89,8 @@ typedef struct {
   int32_t is_chord; /* Sounds with the note before it. */
   int32_t is_grace;
   int32_t tied_to; /* A note, or -1. */
+  /* From the start of its measure, exactly. */
+  int64_t onset_numerator, onset_denominator;
 } ismel_note;
 
 /* Whether there is such a note. */
@@ -171,6 +181,13 @@ typedef double (*ismel_measure_text)(void* context, const char* text,
                                      int32_t length, int32_t style,
                                      double size);
 
+/* What to draw in place of the text of a note's lyric, ending in a zero, or null
+ * for what is written. It is copied at once. The text given does not end in a
+ * zero. */
+typedef const char* (*ismel_lyric_text)(void* context, int32_t note,
+                                        int32_t lyric, const char* text,
+                                        int32_t length);
+
 /* A page and its margins, in staff spaces. */
 typedef struct {
   double width, height, left, top, right, bottom;
@@ -197,7 +214,8 @@ typedef struct {
    * none. */
   const char* const* solfege;
   ismel_measure_text measure_text; /* Null to estimate. */
-  void* context;                      /* Passed to it. */
+  void* context;                      /* Passed to it, and the one below. */
+  ismel_lyric_text lyric_text;        /* Null for what is written. */
 } ismel_layout_options;
 
 /* The items. Hosts may read them as arrays of numbers, by position: the order

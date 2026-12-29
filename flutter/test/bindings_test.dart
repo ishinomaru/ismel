@@ -19,7 +19,7 @@ void main() {
     'int64_t' => 'Int64',
     'uint32_t' => 'Uint32',
     'void' => 'Void',
-    'ismel_measure_text' => 'Pointer',
+    'ismel_measure_text' || 'ismel_lyric_text' => 'Pointer',
     final t when t.contains('*') => 'Pointer',
     final t => fail('What is $t?'),
   };

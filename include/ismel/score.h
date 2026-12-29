@@ -44,6 +44,13 @@ struct TimeSignature {
 
   /// The measure length the signature asks for, if it asks for one.
   std::optional<Rational> length() const;
+
+  struct Beats {
+    int count = 4, type = 4;
+  };
+  /// All its groups as one, in the shortest of their beats: 5/8 for 3+2/8,
+  /// and 7/8 for 2/4 + 3/8.
+  std::optional<Beats> beats() const;
 };
 
 struct Clef {
@@ -188,6 +195,10 @@ class Score {
   /// Where the last note or <forward> of any part ends (a forward counting
   /// up to the time signature), or the signature's length when empty.
   const std::vector<Rational>& measureLengths() const;
+
+  /// As its file has them, without the white space around them; else empty.
+  std::string title() const;
+  std::string composer() const;
 
   /// The notes sounding together with `id`, its chord's first note first.
   std::vector<NoteId> chordOf(NoteId id) const;

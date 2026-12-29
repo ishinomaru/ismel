@@ -102,7 +102,8 @@ from.
 
 `transposed` returns the score moved by some semitones, or with its transposing
 instruments written as they sound. Its notes have the same ids. To show solfège
-under the notes, set `LayoutOptions::solfege` to the syllables.
+under the notes, set `LayoutOptions::solfege` to the syllables. To draw lyrics
+otherwise than they are written, set `LayoutOptions::lyricText`.
 
 ## Contributing
 

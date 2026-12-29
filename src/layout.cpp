@@ -613,15 +613,7 @@ class Drawer {
   }
 
   double drawTitle() {
-    const auto root = s_.document.document_element();
-    std::string title = trimmedText(root.child("work").child("work-title"));
-    if (title.empty()) title = trimmedText(root.child("movement-title"));
-    std::string composer;
-    for (const auto c : root.child("identification").children("creator")) {
-      if (std::string_view(c.attribute("type").value()) == "composer") {
-        composer = trimmedText(c);
-      }
-    }
+    const std::string title = s_.title(), composer = s_.composer();
     const double full = out_.width;
     // An endless system is seen from its start.
     const bool endless = width_ <= 0;

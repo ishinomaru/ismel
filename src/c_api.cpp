@@ -259,6 +259,16 @@ char* ismel_score_playback(const ismel_score* score, int64_t* length) {
   });
 }
 
+char* ismel_score_title(const ismel_score* score) {
+  return guarded<char*>(
+      nullptr, [&] { return copyOf(score->score.title(), nullptr); });
+}
+
+char* ismel_score_composer(const ismel_score* score) {
+  return guarded<char*>(
+      nullptr, [&] { return copyOf(score->score.composer(), nullptr); });
+}
+
 void ismel_string_free(char* string) { std::free(string); }
 
 const char* ismel_score_lyric_verse(const ismel_score* score,
@@ -357,6 +367,24 @@ double ismel_score_measure_start(const ismel_score* score, int32_t measure) {
              : (starts.back() + score->score.measureLengths().back()).toDouble();
 }
 
+int32_t ismel_score_time_signature(const ismel_score* score, int32_t measure,
+                                   int32_t* beats, int32_t* beat_type) {
+  return guarded<int32_t>(0, [&] {
+    const auto& parts = score->score.parts();
+    if (parts.empty() || measure < 0 ||
+        measure >= i(parts[0].measures.size())) {
+      return 0;
+    }
+    const auto& time =
+        parts[0].measures[static_cast<size_t>(measure)].attributes.time;
+    const auto all = time ? time->beats() : std::nullopt;
+    if (!all) return 0;
+    *beats = all->count;
+    *beat_type = all->type;
+    return 1;
+  });
+}
+
 int32_t ismel_score_note_count(const ismel_score* score) {
   return i(score->score.notes().size());
 }
@@ -386,6 +414,8 @@ int32_t ismel_score_note(const ismel_score* score, int32_t note,
     x.is_chord = n.isChord;
     x.is_grace = n.isGrace;
     x.tied_to = n.tiedTo;
+    x.onset_numerator = n.onset.numerator();
+    x.onset_denominator = n.onset.denominator();
     *out = x;
     return 1;
   });
@@ -438,6 +468,15 @@ ismel_layout* ismel_layout_create(
     if (options->lyric_scale > 0) o.lyricScale = options->lyric_scale;
     if (options->solfege) {
       o.solfege.assign(options->solfege, options->solfege + kSolfegeCount);
+    }
+    if (options->lyric_text) {
+      o.lyricText = [options](NoteId note, int lyric, std::string_view text)
+          -> std::optional<std::string> {
+        const char* other =
+            options->lyric_text(options->context, note, lyric, text.data(),
+                                i(text.size()));
+        return other ? std::optional<std::string>(other) : std::nullopt;
+      };
     }
     if (options->measure_text) {
       o.measureText = [options](std::string_view text, TextStyle style,

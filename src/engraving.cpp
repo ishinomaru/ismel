@@ -1596,7 +1596,13 @@ class Reader {
     if (!lyric.printed) return;
     Syllable s;
     s.above = lyric.above;
-    if (lyric.text.empty() && !lyric.extend && !lyric.extendEnd) return;
+    s.text = lyric.text;
+    if (options_.lyricText && !s.text.empty()) {
+      if (auto other = options_.lyricText(n.id, index, lyric.text)) {
+        s.text = std::move(*other);
+      }
+    }
+    if (s.text.empty() && !lyric.extend && !lyric.extendEnd) return;
     // Two of one label are still two lines.
     auto& verses = verses_[c.staff];
     auto number = lyric.number;
@@ -1615,7 +1621,6 @@ class Reader {
         break;
       }
     }
-    s.text = lyric.text;
     s.note = n.id;
     s.lyric = index;
     s.hyphen = lyric.syllabic == "begin" || lyric.syllabic == "middle";

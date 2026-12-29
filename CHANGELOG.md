@@ -3,6 +3,12 @@
 The C++ library and the Flutter package share a version. Before 1.0, a minor
 version may change the API.
 
+## Unreleased
+
+- `Score`: title, composer, time signatures and the exact onsets of notes, also
+  from C and Dart.
+- `LayoutOptions::lyricText`: lyrics to be drawn otherwise than written.
+
 ## 0.1.0
 
 First public version.

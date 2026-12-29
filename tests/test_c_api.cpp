@@ -15,6 +15,21 @@ double measure(void* context, const char* text, int32_t length, int32_t style,
   return length * size;
 }
 
+const char* with_mark(void*, int32_t note, int32_t lyric, const char* text,
+                        int32_t length) {
+  static std::string out;
+  if (note != 0 || lyric != 0) return nullptr;
+  out.assign(text, static_cast<size_t>(length));
+  out += "!";
+  return out.c_str();
+}
+
+std::string taken(char* text) {
+  const std::string out = text ? text : "null";
+  ismel_string_free(text);
+  return out;
+}
+
 }  // namespace
 
 int main() {
@@ -58,6 +73,37 @@ int main() {
   CHECK_EQ(ismel_score_note(s, 2, &n), 1);
   CHECK_EQ(n.start, 0.5);
   CHECK_EQ(n.measure, 1);
+  CHECK_EQ(n.onset_numerator, 0);
+  CHECK_EQ(ismel_score_note(s, 1, &n), 1);
+  CHECK_EQ(n.onset_numerator, 1);
+  CHECK_EQ(n.onset_denominator, 4);
+  int32_t beats = 0, beat_type = 0;
+  CHECK_EQ(ismel_score_time_signature(s, 2, &beats, &beat_type), 0);
+  CHECK_EQ(ismel_score_time_signature(s, -1, &beats, &beat_type), 0);
+  CHECK_EQ(beats, 0);
+  CHECK_EQ(ismel_score_time_signature(s, 1, &beats, &beat_type), 1);
+  CHECK_EQ(beats, 2);
+  CHECK_EQ(beat_type, 4);
+  CHECK_EQ(taken(ismel_score_title(s)), "");
+  const std::string titled =
+      "<score-partwise><work><work-title> A </work-title></work>"
+      "<movement-title>B</movement-title><identification>"
+      "<creator type=\"lyricist\">L</creator>"
+      "<creator type=\"composer\">C</creator></identification>"
+      "<part-list><score-part id=\"P\"><part-name/></score-part></part-list>"
+      "<part id=\"P\"><measure><attributes><time><beats>2</beats>"
+      "<beat-type>4</beat-type><beats>3</beats><beat-type>8</beat-type></time>"
+      "</attributes></measure><measure/></part></score-partwise>";
+  ismel_score* t2 = ismel_score_parse(
+      titled.data(), static_cast<int64_t>(titled.size()), nullptr, 0);
+  CHECK(t2 != nullptr);
+  if (!t2) return report();
+  CHECK_EQ(taken(ismel_score_title(t2)), "A");
+  CHECK_EQ(taken(ismel_score_composer(t2)), "C");
+  CHECK_EQ(ismel_score_time_signature(t2, 1, &beats, &beat_type), 1);
+  CHECK_EQ(beats, 7);
+  CHECK_EQ(beat_type, 8);
+  ismel_score_free(t2);
 
   std::vector<std::string> measured;
   const uint8_t shown[] = {1};
@@ -113,6 +159,17 @@ int main() {
   CHECK_EQ(static_cast<int64_t>(std::strlen(written)), length);
   CHECK_EQ(keys(parsed(written)), "75 62 67");
   ismel_string_free(written);
+
+  ismel_layout_options shown_as{};
+  shown_as.lyric_text = with_mark;
+  ismel_layout* other = ismel_layout_create(s, &shown_as);
+  CHECK(other != nullptr);
+  if (other) {
+    const auto& all = *ismel_layout_get_items(other);
+    CHECK_EQ(std::string(all.characters, static_cast<size_t>(all.character_count)),
+             "la!");
+  }
+  ismel_layout_free(other);
 
   // The layout is still that of the score it was made from.
   ismel_score_free(s);

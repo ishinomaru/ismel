@@ -22,6 +22,44 @@ void main() {
     score.dispose();
   });
 
+  test('tells what a score is called and in what time it is', () {
+    final score = Score.parse(fixture('auld_lang_syne'));
+    expect(score.title, 'Auld Lang Syne');
+    expect(score.composer, isNotEmpty);
+    expect(score.timeSignatureOf(0), (beats: 4, beatType: 4));
+    expect(score.timeSignatureOf(score.measureCount), isNull);
+    final notes = score.notes();
+    expect(notes, hasLength(score.noteCount));
+    for (final n in notes) {
+      expect(
+        score.measureStart(n.measure) + n.onset.numerator / n.onset.denominator,
+        n.start,
+      );
+    }
+  });
+
+  test('draws other lyrics than are written', () {
+    final score = Score.parse(fixture('auld_lang_syne'));
+    final words = score.playback().syllables;
+    final layout = ScoreLayout(
+      score,
+      lyricText: (note, lyric, text) => note == 0 ? '歌' : null,
+    );
+    final lyrics = [
+      for (
+        var i = 0;
+        i < layout.texts.ints.length ~/ ScoreLayout.textFields;
+        i++
+      )
+        if (layout.texts.ints[i * ScoreLayout.textFields + 1] ==
+            ScoreTextStyle.lyric.index)
+          layout.textOf(i),
+    ];
+    expect(lyrics, contains('歌'));
+    expect(lyrics, contains(words[1].text));
+    expect(score.playback().syllables.first.text, words.first.text);
+  });
+
   test('refuses what is not a score', () {
     expect(
       () => Score.parse(utf8.encode('<html/>')),
