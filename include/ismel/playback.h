@@ -97,8 +97,8 @@ struct Playback {
     int part = 0, staff = 1;
     size_t measure = 0;
     Rational at;
-    /// "mf", "sfz", or what the file has, as one where it has more in one place,
-    /// "sfzp". Empty for words with a loudness.
+    /// "mf", "sfz", or what one <dynamics> has, together where it is more than
+    /// one sign: "sfzp". Empty for words with a loudness.
     std::string text;
     std::optional<double> sound;  // A percentage of velocity 90, as given.
   };

@@ -49,7 +49,7 @@ struct TimeSignature {
     int count = 4, type = 4;
   };
   /// All its groups as one, in the shortest of their beats: 5/8 for 3+2/8,
-  /// and 7/8 for 2/4 + 3/8.
+  /// and 7/8 for 2/4 + 3/8. None for numbers out of all measure.
   std::optional<Beats> beats() const;
 };
 

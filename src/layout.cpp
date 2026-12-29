@@ -618,7 +618,7 @@ class Drawer {
     const bool endless = width_ <= 0;
     double y = 0;
     if (!title.empty()) {
-      double size = options_.titleSize;
+      double size = std::clamp(options_.titleSize, 0.5, 40.0);
       double width = measure_(title, TextStyle::title, size);
       if (width > full) {
         size *= full / width;

@@ -160,6 +160,10 @@ void signatures() {
   const ismel::TimeSignature odd{{{"1", 3}, {"1", 4}}};
   CHECK(odd.beats() && odd.beats()->count == 7 && odd.beats()->type == 12);
   CHECK(!ismel::TimeSignature{}.beats());
+  const ismel::TimeSignature huge{{{"1000000", 1}, {"1", 1000000}}};
+  CHECK(!huge.beats());
+  const ismel::TimeSignature primes{{{"3000", 1}, {"1", 999983}}};
+  CHECK(!primes.beats());
   CHECK_EQ(length("<time><beats>-4</beats><beat-type>4</beat-type></time>"),
            "0");
 }

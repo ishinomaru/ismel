@@ -1505,6 +1505,18 @@ class Reader {
     }
   }
 
+  /// The text to draw for a lyric. The host is asked once for each.
+  const std::string& shownText(const Note& n, int index) {
+    const std::string& written = n.lyrics[static_cast<size_t>(index)].text;
+    if (!options_.lyricText || written.empty()) return written;
+    const auto [at, isNew] = shownTexts_.try_emplace({n.id, index});
+    if (isNew) {
+      auto other = options_.lyricText(n.id, index, written);
+      at->second = other ? std::move(*other) : written;
+    }
+    return at->second;
+  }
+
   /// Two voices of a staff may have their words under one verse label. Where
   /// these differ at some time, those of the lower voice go a line down.
   void findVerseShifts() {
@@ -1514,10 +1526,11 @@ class Reader {
       if (n.lyrics.empty() || n.isGrace) continue;
       const int staff = staffIndex(n.part, n.staff);
       if (staff < 0) continue;
-      for (const Lyric& l : n.lyrics) {
+      for (size_t i = 0; i < n.lyrics.size(); ++i) {
+        const Lyric& l = n.lyrics[i];
         if (!l.printed || l.text.empty()) continue;
-        sung[{staff, n.measure, n.onset, l.number, l.above}].emplace(n.voice,
-                                                                     l.text);
+        sung[{staff, n.measure, n.onset, l.number, l.above}].emplace(
+            n.voice, shownText(n, static_cast<int>(i)));
       }
     }
     // By staff and lower voice, in order: the voices it meets.
@@ -1596,12 +1609,7 @@ class Reader {
     if (!lyric.printed) return;
     Syllable s;
     s.above = lyric.above;
-    s.text = lyric.text;
-    if (options_.lyricText && !s.text.empty()) {
-      if (auto other = options_.lyricText(n.id, index, lyric.text)) {
-        s.text = std::move(*other);
-      }
-    }
+    s.text = shownText(n, index);
     if (s.text.empty() && !lyric.extend && !lyric.extendEnd) return;
     // Two of one label are still two lines.
     auto& verses = verses_[c.staff];
@@ -2723,6 +2731,7 @@ class Reader {
   std::map<int, std::vector<std::string>> verses_;  // By staff.
   /// How many lines down the words of a voice are, by staff and voice.
   std::map<std::pair<int, std::string>, int> verseShifts_;
+  std::map<std::pair<NoteId, int>, std::string> shownTexts_;
   std::vector<Direction> hiddenJumps_;
   // Of the staves that give them. A tuning is by line, from the bottom.
   std::map<int, int> lines_;

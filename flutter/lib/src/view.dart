@@ -121,7 +121,7 @@ class ScoreView extends StatefulWidget {
   final Color? cursorColor;
 
   /// Whether and how to scroll with [cursor], but while the user does. When
-  /// this changes from none, the view goes to it.
+  /// this changes from none, the view goes to it if [isPlaying].
   final ScoreFollow follow;
 
   /// Whether [cursor] moves by itself. While it does not, the view stays where

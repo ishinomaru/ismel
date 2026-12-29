@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <unordered_map>
@@ -499,13 +500,15 @@ std::optional<TimeSignature::Beats> TimeSignature::beats() const {
   Beats out{0, 1};
   for (const Group& g : groups) out.type = std::max(out.type, g.beatType);
   // Beat types that are no powers of two may not divide one another.
-  const Rational count = *whole * Rational(out.type);
+  Rational count = *whole * Rational(out.type);
+  int64_t type = out.type;
   if (count.denominator() != 1) {
-    return Beats{static_cast<int>(whole->numerator()),
-                 static_cast<int>(whole->denominator())};
+    count = Rational(whole->numerator());
+    type = whole->denominator();
   }
-  out.count = static_cast<int>(count.numerator());
-  return out;
+  constexpr int64_t kMost = std::numeric_limits<int>::max();
+  if (count.numerator() > kMost || type > kMost) return std::nullopt;
+  return Beats{static_cast<int>(count.numerator()), static_cast<int>(type)};
 }
 
 std::string Score::title() const { return impl_->title(); }

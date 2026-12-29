@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iomanip>
+#include <limits>
 #include <set>
 #include <stdexcept>
 
@@ -1829,6 +1830,30 @@ void asWritten() {
   };
   l = layOut(voices("up", "low"), plain());
   CHECK(textOf(l, "low")->y > textOf(l, "up")->y + 1);
+  // It goes by what is drawn, and each is asked for once.
+  auto replaced = plain();
+  int asked = 0;
+  replaced.lyricText = [&](NoteId, int, std::string_view text) {
+    ++asked;
+    return std::optional<std::string>(text == "up" ? "la" : "lo");
+  };
+  l = layOut(voices("up", "same"), replaced);
+  CHECK(textOf(l, "lo")->y > textOf(l, "la")->y + 1);
+  CHECK_EQ(asked, 2);
+  replaced.lyricText = [](NoteId note, int, std::string_view) {
+    return std::optional<std::string>(note == 1 ? "la" : "lo");
+  };
+  l = layOut(voices("same", "same"), replaced);
+  CHECK(textOf(l, "lo")->y > textOf(l, "la")->y + 1);
+  auto endless = plain();
+  endless.title = true;
+  endless.titleSize = std::numeric_limits<double>::infinity();
+  l = layOut(parsed("<score-partwise><work><work-title>T</work-title></work>"
+                    "<part-list><score-part id=\"P1\"/></part-list>"
+                    "<part id=\"P1\"><measure>" + half +
+                    "</measure></part></score-partwise>"),
+             endless);
+  CHECK(textOf(l, "T") && std::isfinite(l.height));
 
   // Words in pieces are one text, a tempo is one line, and lines stay lines.
   l = layOut(score({direction("<words>molto</words><words> dolce</words>") + half,

@@ -487,6 +487,7 @@ class Reader {
         readHarmony(o, named);
       }
     }
+    dropWordsOfWedges();
     for (const auto& [at, bpm] : tempos) {
       out_.tempos.push_back({at.first, at.second, bpm});
     }
@@ -683,6 +684,23 @@ class Reader {
     out.measure = o.measure;
     out.at = o.at;
     out_.dynamics.push_back(std::move(out));
+  }
+
+  /// A "cresc." where a wedge of its kind begins says the same.
+  void dropWordsOfWedges() {
+    const auto start = [](const Playback::Wedge& w) {
+      return std::tuple(w.part, w.staff, w.measure, w.at, w.louder);
+    };
+    std::set<std::tuple<int, int, size_t, Rational, bool>> drawn;
+    for (const auto& w : out_.wedges) {
+      if (!w.words) drawn.insert(start(w));
+    }
+    auto& all = out_.wedges;
+    all.erase(std::remove_if(all.begin(), all.end(),
+                             [&](const auto& w) {
+                               return w.words && drawn.count(start(w)) > 0;
+                             }),
+              all.end());
   }
 
   void readWedgeWords(const Impl::Other& o, int staff, std::string words) {
