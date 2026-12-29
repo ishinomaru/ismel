@@ -210,6 +210,24 @@ class _Frame {
       ? layout.pageRect(i)
       : layout.systemRegion(i);
 
+  /// What is drawn of a piece. A layer may reach over the edge of the layout,
+  /// into the padding or the rest of the view, but not over that of a page.
+  Rect drawnOf(int i) {
+    final region = regionOf(i);
+    if (layout.pageCount > 0) return region;
+    final end = size.bottomRight(Offset.zero) - origin;
+    final left = origin.dx / space, top = origin.dy / space;
+    final right = max(end.dx / space - layout.width, padding.right / space);
+    final bottom = max(end.dy / space - layout.height, padding.bottom / space);
+    final isFirst = i == 0, isLast = i + 1 == count;
+    return Rect.fromLTRB(
+      region.left - (!endless || isFirst ? left : 0),
+      region.top - (endless || isFirst ? top : 0),
+      region.right + (!endless || isLast ? right : 0),
+      region.bottom + (endless || isLast ? bottom : 0),
+    );
+  }
+
   List<double>? _extents;
 
   /// How long each piece is, along the way the score goes. The list asks for
@@ -1273,7 +1291,7 @@ class _ScoreViewState extends State<ScoreView>
 
   Widget _piece(_Frame frame, int i) {
     final cursor = widget.cursor, colors = widget.colors;
-    final region = frame.regionOf(i);
+    final place = frame.regionOf(i), region = frame.drawnOf(i);
     final (:first, :end) = _systemsIn(i);
     final space = frame.space;
     // Apart, so that a moving cursor leaves the picture of the score.
@@ -1293,52 +1311,63 @@ class _ScoreViewState extends State<ScoreView>
             );
     }
 
-    return ClipRect(
-      child: SizedBox.fromSize(
-        size: region.size * space,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (layout.pageCount > 0)
-              ColoredBox(color: widget.texts.theme.paper),
-            ?layers(below: true),
+    final picture = ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (layout.pageCount > 0) ColoredBox(color: widget.texts.theme.paper),
+          ?layers(below: true),
+          apart(
+            ScorePainter(
+              layout: layout,
+              texts: widget.texts,
+              space: space,
+              region: region,
+              first: first,
+              end: end,
+              selected: widget.selected,
+            ),
+          ),
+          if (colors != null)
             apart(
-              ScorePainter(
+              ColorsPainter(
                 layout: layout,
                 texts: widget.texts,
                 space: space,
                 region: region,
                 first: first,
                 end: end,
-                selected: widget.selected,
+                colors: colors,
               ),
             ),
-            if (colors != null)
-              apart(
-                ColorsPainter(
-                  layout: layout,
-                  texts: widget.texts,
-                  space: space,
-                  region: region,
-                  first: first,
-                  end: end,
-                  colors: colors,
-                ),
+          if (cursor != null)
+            apart(
+              CursorPainter(
+                layout: layout,
+                cursor: cursor,
+                shape: widget.cursorShape,
+                color: widget.cursorColor ?? widget.texts.theme.cursor,
+                space: space,
+                region: region,
               ),
-            if (cursor != null)
-              apart(
-                CursorPainter(
-                  layout: layout,
-                  cursor: cursor,
-                  shape: widget.cursorShape,
-                  color: widget.cursorColor ?? widget.texts.theme.cursor,
-                  space: space,
-                  region: region,
-                ),
-              ),
-            ?layers(below: false),
-          ],
-        ),
+            ),
+          ?layers(below: false),
+        ],
+      ),
+    );
+    return SizedBox.fromSize(
+      size: place.size * space,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: (region.left - place.left) * space,
+            top: (region.top - place.top) * space,
+            width: region.width * space,
+            height: region.height * space,
+            child: picture,
+          ),
+        ],
       ),
     );
   }

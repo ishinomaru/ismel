@@ -22,6 +22,7 @@ version may change the API.
 - `Score.staffCountOf`, `ismel_score_part_staves`.
 - `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
   the left edge are faint, and layers go on over them.
+- Layers of a `ScoreView` may reach over the edge of the layout.
 
 ## 0.1.0
 

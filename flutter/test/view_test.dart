@@ -404,14 +404,14 @@ void main() {
     for (final layout in [column, row]) {
       await tester.pumpWidget(view(layout, direction: TextDirection.rtl));
       await tester.pumpAndSettle();
+      final drawn = find
+          .byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is ScorePainter,
+          )
+          .first;
+      final painter = tester.widget<CustomPaint>(drawn).painter as ScorePainter;
       expect(
-        tester.getTopLeft(
-          find
-              .byWidgetPredicate(
-                (w) => w is CustomPaint && w.painter is ScorePainter,
-              )
-              .first,
-        ),
+        tester.getTopLeft(drawn) - painter.region.topLeft * painter.space,
         Offset(layout.endless ? 0 : (width - 60 * 12) / 2, 0),
       );
     }
@@ -1755,6 +1755,67 @@ void main() {
       CursorPainter,
       LayersPainter,
     ]);
+  });
+
+  // A mark over the highest note, or beside the last measure.
+  testWidgets('paints layers over the edge of the score, not of a page', (
+    tester,
+  ) async {
+    const red = Color(0xFFFF0000);
+    const all = BandsLayer([Rect.fromLTRB(-999, -999, 9999, 9999)], red);
+    final shown = GlobalKey();
+    Future<bool Function(double x, double y)> show(
+      ScoreLayout layout, {
+      double space = 12,
+      bool toEnd = false,
+    }) async {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shown,
+          child: view(
+            layout,
+            space: space,
+            layers: [all],
+            holdSigns: false,
+            padding: const EdgeInsets.fromLTRB(20, 30, 40, 50),
+          ),
+        ),
+      );
+      if (toEnd) {
+        controller.revealRect(
+          Offset(layout.width, layout.height) & Size.zero,
+          animate: false,
+        );
+      }
+      await tester.pumpAndSettle();
+      final pixels = await picture(tester, shown);
+      return (double x, double y) {
+        final i = (y.toInt() * width.toInt() + x.toInt()) * 4;
+        return pixels[i] == 255 && pixels[i + 1] == 0;
+      };
+    }
+
+    const right = width - 2, bottom = height - 2;
+    var isRed = await show(row);
+    expect(
+      [isRed(1, 1), isRed(400, 1), isRed(400, bottom)],
+      [true, true, true],
+    );
+    isRed = await show(row, toEnd: true);
+    expect([isRed(right, 1), isRed(right, bottom)], [true, true]);
+    // Shorter than the view, and longer.
+    for (final space in [1.0, 12.0]) {
+      isRed = await show(column, space: space);
+      expect([isRed(1, 1), isRed(right, 1), isRed(1, 300)], [true, true, true]);
+      isRed = await show(column, space: space, toEnd: true);
+      expect([isRed(1, bottom), isRed(right, bottom)], [true, true]);
+    }
+    await tester.pumpWidget(const SizedBox());
+    isRed = await show(pages, space: 10);
+    expect(
+      [isRed(400, 1), isRed(400, 40), isRed(50, 40)],
+      [false, true, false],
+    );
   });
 
   test('marks a time in each shape', () {
