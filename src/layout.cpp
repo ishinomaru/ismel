@@ -719,9 +719,12 @@ class Drawer {
     for (const Chord& c : e_.chords) {
       for (const Syllable& s : c.lyrics) {
         if (s.text.empty() && !s.ends) continue;
-        auto& last = (s.ends ? lastEnd_ : lastSyllable_)[{c.staff, s.above,
-                                                          s.verse}];
-        last = std::max(last, std::pair{c.measure, c.onset});
+        const std::pair place{c.measure, c.onset};
+        const std::tuple verse{c.staff, s.above, s.verse};
+        verses_[verse].emplace(place, s.ends);
+        if (s.ends) continue;
+        auto& last = lastSyllable_[verse];
+        last = std::max(last, place);
       }
     }
   }
@@ -2346,7 +2349,9 @@ class Drawer {
     const double scale = lyricScaleOf(options_);
     const double size = kLyricSize * scale;
     const double height = kVerseHeight * scale;
-    for (const auto& [verse, list] : verses) {
+    for (const auto& numbered : verses) {
+      const int verse = numbered.first;
+      const auto& list = numbered.second;
       const int row = lines[static_cast<size_t>(verse)];
       const double y = above
                            ? edge - 0.8 - (count - 1 - row) * height
@@ -2454,17 +2459,19 @@ class Drawer {
                     size_t measure, const Rational& until, bool through,
                     double y) const {
     const Note& sung = s_.notes[c.notes[0]];
-    const std::pair place{c.measure, c.onset};
-    const auto comesAfter = [&](const auto& places) {
-      const auto last = places.find({c.staff, above, verse});
-      return last != places.end() && last->second > place;
-    };
-    const bool goesOn = comesAfter(lastSyllable_) || comesAfter(lastEnd_);
+    bool goesOn = false, endIsStated = false;
+    if (const auto found = verses_.find({c.staff, above, verse});
+        found != verses_.end()) {
+      const auto next = found->second.upper_bound({c.measure, c.onset});
+      goesOn = next != found->second.end();
+      endIsStated = goesOn && next->second;
+    }
     double to = from;
     bool held = true;
     for (size_t m = std::max(plan.first, c.measure);
          held && m < plan.last && m <= measure; ++m) {
-      if (m != c.measure && isOfOthers(sung, c.staff, m, verse, above)) {
+      if (m != c.measure && !endIsStated &&
+          isOfOthers(sung, c.staff, m, verse, above)) {
         held = false;
         break;
       }
@@ -2908,8 +2915,11 @@ class Drawer {
   /// The time of a verse's last syllable, by staff, side and verse.
   std::map<std::tuple<int, bool, int>, std::pair<size_t, Rational>>
       lastSyllable_;
-  /// And that of the last place a line under it is said to end at.
-  std::map<std::tuple<int, bool, int>, std::pair<size_t, Rational>> lastEnd_;
+  /// The times of all of them, and of where the line under one is said to end,
+  /// which are true.
+  std::map<std::tuple<int, bool, int>,
+           std::map<std::pair<size_t, Rational>, bool>>
+      verses_;
   double end_ = 0;  // Of the staff lines of the system being drawn.
   /// Syllables still held or to be continued where the last system ended, by
   /// staff and side, then verse.

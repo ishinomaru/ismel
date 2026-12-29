@@ -1877,6 +1877,11 @@ void asWritten() {
   CHECK_EQ(heldTo({first + bare, verses("2") + bare, verses("1") + bare},
                   plain()),
            1);
+  // The file knows better.
+  CHECK_EQ(heldTo({first + bare, verses("2") + bare,
+                   with(note("G4", "2"), lyric("", "stop")) + bare},
+                  plain()),
+           4);
   // What the notes are called is not sung.
   const auto degrees = sung();
   CHECK_EQ(heldTo({with(note("G4", "2"), lyric("ah", "start")) + bare,

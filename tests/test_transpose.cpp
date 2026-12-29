@@ -305,6 +305,9 @@ void stavesAndStrings() {
   // The tenth part of a file may be on channel 10 and is no drum for it.
   const std::string tenth = "<midi-channel>10</midi-channel>";
   CHECK_EQ(names(transposed(playedBy(tenth), {2, false})), "D4");
+  std::string kit = playedBy(tenth).toXml();
+  kit.insert(kit.find("</attributes>"), drums);
+  CHECK(playbackOf(parsed(kit)).instruments[0].percussion);
   s = transposed(playedBy(tenth + "<midi-unpitched>37</midi-unpitched>"),
                  {2, true});
   CHECK_EQ(names(s), "C4");

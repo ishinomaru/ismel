@@ -711,6 +711,15 @@ void Score::Impl::linkTies() {
   }
 }
 
+static bool hasPercussionClef(const Part& p) {
+  return std::any_of(p.measures.begin(), p.measures.end(), [](const Measure& m) {
+    const auto& clefs = m.attributes.clefs;
+    return std::any_of(clefs.begin(), clefs.end(), [](const auto& c) {
+      return c.second.sign == "percussion";
+    });
+  });
+}
+
 void Score::Impl::findPercussion() {
   std::unordered_map<std::string_view, Part*> byId;
   for (Part& p : parts) byId[p.id] = &p;
@@ -718,10 +727,12 @@ void Score::Impl::findPercussion() {
   for (const auto sp : list.children("score-part")) {
     const auto part = byId.find(sp.attribute("id").value());
     if (part == byId.end()) continue;
+    const bool hasClef = hasPercussionClef(*part->second);
     for (const auto m : sp.children("midi-instrument")) {
-      // Channel 10 says nothing: files that number their channels through give
-      // it to the tenth part, whatever that is.
-      if (intOf(m.child("midi-unpitched")).value_or(0) > 0) {
+      // Channel 10 alone says nothing: files that number their channels through
+      // give it to the tenth part, whatever that is.
+      if (intOf(m.child("midi-unpitched")).value_or(0) > 0 ||
+          (hasClef && intOf(m.child("midi-channel")) == 10)) {
         part->second->percussion = true;
       }
     }
