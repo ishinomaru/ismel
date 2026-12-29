@@ -219,6 +219,7 @@ class Reader {
     const auto& to = s_.notes[p.to].soundingKey;
     if (!to || !s_.notes[p.from].soundingKey) return;
     Playback::Slide slide;
+    slide.from = p.from;
     slide.toKey = *to;
     slide.glissando = std::strcmp(e.name(), "glissando") == 0;
     slide.style = e.attribute("gliss-style").value();
@@ -638,6 +639,8 @@ class Reader {
         } else if (name == "dynamics") {
           readDynamics(o, staff, e, sound);
           hasDynamics = true;
+        } else if (name == "words") {
+          readWedgeWords(o, staff, trimmedText(e));
         } else if (name == "wedge") {
           readWedge(o, staff, e, wedges);
         } else if (name == "segno") {
@@ -679,6 +682,27 @@ class Reader {
       if (percent && *percent >= 0) out.sound = percent;
       out_.dynamics.push_back(std::move(out));
     }
+  }
+
+  void readWedgeWords(const Impl::Other& o, int staff, std::string words) {
+    static const std::set<std::string> kLouder = {"crescendo", "cresc",
+                                                  "cresc.", "cres."};
+    static const std::set<std::string> kSofter = {
+        "decrescendo", "decresc", "decresc.", "decr.",
+        "diminuendo",  "dim",     "dim."};
+    for (char& c : words) {
+      if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    }
+    const bool louder = kLouder.count(words) > 0;
+    if (!louder && !kSofter.count(words)) return;
+    Playback::Wedge w;
+    w.part = o.part;
+    w.staff = staff;
+    w.measure = w.toMeasure = o.measure;
+    w.at = w.to = o.at;
+    w.louder = louder;
+    w.words = true;
+    out_.wedges.push_back(w);
   }
 
   void readWedge(const Impl::Other& o, int staff, xml_node e,
@@ -1035,7 +1059,7 @@ std::string Playback::toJson() const {
   }
   j.close(']');
   list("slides", slides, [&](const Slide& s) {
-    j.field("toKey", s.toKey).field("glissando", s.glissando);
+    j.field("from", s.from).field("toKey", s.toKey).field("glissando", s.glissando);
     j.field("style", s.style).field("easeIn", s.easeIn);
     j.field("easeOut", s.easeOut);
   });
@@ -1067,6 +1091,7 @@ std::string Playback::toJson() const {
     j.field("measure", w.measure).field("at", w.at);
     j.field("toMeasure", w.toMeasure).field("to", w.to);
     j.field("louder", w.louder).field("closed", w.closed);
+    j.field("words", w.words);
   });
   list("tempos", tempos, [&](const Tempo& t) {
     j.field("measure", t.measure).field("at", t.at).field("bpm", t.bpm);

@@ -162,12 +162,15 @@ class Tone {
 /// them.
 class Slide {
   Slide._(_Json json)
-    : toKey = json.i('toKey'),
+    : from = json.i('from'),
+      toKey = json.i('toKey'),
       isGlissando = json.b('glissando'),
       style = json.s('style'),
       easeIn = json.i('easeIn'),
       easeOut = json.i('easeOut');
 
+  /// The note it leaves: the tone's own, or one tied to it.
+  final int from;
   final int toKey;
 
   /// Else a slide.
@@ -276,7 +279,8 @@ class Wedge {
       toMeasure = json.i('toMeasure'),
       to = json.d('to'),
       louder = json.b('louder'),
-      isClosed = json.b('closed');
+      isClosed = json.b('closed'),
+      isWords = json.b('words');
 
   final int part;
 
@@ -290,6 +294,9 @@ class Wedge {
 
   /// Whether the file says where it ends.
   final bool isClosed;
+
+  /// Written as "cresc.", "dim." or the like, and never closed.
+  final bool isWords;
 }
 
 class Tempo {

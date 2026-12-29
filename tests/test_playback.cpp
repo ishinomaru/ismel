@@ -147,11 +147,20 @@ void directions() {
     CHECK_EQ(p.wedges[1].at, Rational(1, 4));
     CHECK_EQ(p.wedges[1].to, Rational(1, 2));
     CHECK(!p.wedges[2].closed);
+    CHECK(!p.wedges[2].words);
   }
 
   const auto words = [](const std::string& s) {
     return direction("<words>" + s + "</words>");
   };
+  const auto w = of({words(" Cresc. ") + half + words("dim.") + words("dimly") +
+                     wedge("stop")});
+  CHECK_EQ(w.wedges.size(), 2u);
+  if (w.wedges.size() == 2) {
+    CHECK(w.wedges[0].words && w.wedges[0].louder);
+    CHECK(w.wedges[1].words && !w.wedges[1].louder && !w.wedges[1].closed);
+    CHECK_EQ(w.wedges[1].at, Rational(1, 2));
+  }
   const auto f = of({direction("<segno/>") + half, words("To Coda") + half,
                      words("Fine") + half, words("D.S. al Coda") + half,
                      direction("<coda/>") + half + words("D.C. al Fine"),
@@ -277,6 +286,7 @@ void elsewhere() {
   CHECK_EQ(p.tones.size(), 3u);
   CHECK_EQ(p.tones[0].articulations, unsigned{Playback::fermata});
   CHECK_EQ(p.tones[0].slide, 0);
+  CHECK_EQ(p.slides[0].from, 1);  // The end of the tie.
   CHECK_EQ(p.dynamics.size(), 1u);
   if (!p.dynamics.empty()) {
     CHECK_EQ(p.dynamics[0].text, "ff");

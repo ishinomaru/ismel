@@ -7,6 +7,8 @@ version may change the API.
 
 - `Score`: title, composer, time signatures and the exact onsets of notes, also
   from C and Dart.
+- `Playback`: a crescendo or diminuendo written as words is a wedge, and slides
+  tell which note they leave.
 - `LayoutOptions::lyricText`: lyrics to be drawn otherwise than written.
 
 ## 0.1.0

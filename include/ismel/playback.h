@@ -55,6 +55,7 @@ struct Playback {
   /// without them. One with gliss-play="0" is not here, nor is the note it
   /// starts at.
   struct Slide {
+    NoteId from = kNoNote;  // The tone's own, or one tied to it.
     int toKey = 0;
     bool glissando = false;  // Else a slide.
     std::string style;
@@ -107,6 +108,8 @@ struct Playback {
     Rational at, to;
     bool louder = true;
     bool closed = false;  // Whether the file says where it ends.
+    /// Written as "cresc.", "dim." or the like, and never closed.
+    bool words = false;
   };
 
   struct Tempo {
