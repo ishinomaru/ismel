@@ -14,6 +14,9 @@ version may change the API.
 - `LayoutOptions::lyricText`: lyrics to be drawn otherwise than written.
 - `LayoutOptions::measureNumbers`: also at every measure.
 - `LayoutOptions::titleSize`.
+- `ScoreView` tells of taps beside the score, goes both ways with one finger, and
+  keeps the top of an endless score made larger. `leastSpace` and `mostSpace`
+  bound a pinch. A long touch, or one that stops a fling, is no tap.
 - `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
   the left edge are faint, and layers go on over them.
 

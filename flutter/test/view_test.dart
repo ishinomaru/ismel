@@ -57,6 +57,8 @@ void main() {
     ValueChanged<Offset>? onTap,
     ValueChanged<Offset>? onLongPress,
     ValueChanged<double>? onZoom,
+    double leastSpace = 0,
+    double mostSpace = double.infinity,
     ValueListenable<Map<int, Color>>? colors,
     Set<int> selected = const {},
     bool fingerScrolls = true,
@@ -83,6 +85,8 @@ void main() {
           onTap: onTap,
           onLongPress: onLongPress,
           onZoom: onZoom,
+          leastSpace: leastSpace,
+          mostSpace: mostSpace,
           colors: colors,
           selected: selected,
           fingerScrolls: fingerScrolls,
@@ -126,6 +130,125 @@ void main() {
       expect(layout.noteAt(tapped ?? Offset.zero), note);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('finds what is tapped beside the score', (tester) async {
+    for (final layout in [column, row, pages]) {
+      Offset? tapped;
+      await tester.pumpWidget(view(layout, space: 5, onTap: (p) => tapped = p));
+      const corner = Offset(width - 2, height - 2);
+      await tester.tapAt(corner);
+      final point = tapped;
+      expect(point, isNotNull);
+      if (point == null) return;
+      expect((at(point) - corner).distance, lessThan(0.1));
+      expect(layout.timeAt(point), isNotNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('takes no long touch for a tap', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(view(column, onTap: (_) => taps++));
+    final finger = await tester.startGesture(const Offset(100, 100));
+    await tester.pump(const Duration(milliseconds: 700));
+    await finger.up(timeStamp: const Duration(milliseconds: 700));
+    expect(taps, 0);
+    final quick = await tester.startGesture(const Offset(100, 100));
+    await quick.up(timeStamp: const Duration(milliseconds: 100));
+    expect(taps, 1);
+  });
+
+  testWidgets('takes no touch that stops it for a tap', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(view(column, onTap: (_) => taps++));
+    await tester.fling(find.byType(ScoreView), const Offset(0, -200), 2000);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(const Offset(100, 100));
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tapAt(const Offset(100, 100));
+    expect(taps, 1);
+    // One that the view makes by itself does not count.
+    cursor.value = const ScoreCursor((measure: 20, at: 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(const Offset(100, 100));
+    expect(taps, 2);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('goes both ways with one finger', (tester) async {
+    for (final layout in [row, pages]) {
+      await tester.pumpWidget(view(layout, space: 40));
+      final finger = await tester.startGesture(const Offset(400, 300));
+      final start = corner();
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(
+          const Offset(-10, -10),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final gone = (corner() - start) * 40;
+      expect(gone.dx, inInclusiveRange(150, 200));
+      expect(gone.dy, inInclusiveRange(150, 200));
+      final let = corner();
+      await finger.up(timeStamp: const Duration(milliseconds: 320));
+      await tester.pumpAndSettle();
+      expect(corner().dx, greaterThan(let.dx + 0.5));
+      expect(corner().dy, greaterThan(let.dy + 0.5));
+
+      // Straight on is straight on.
+      final along = layout.endless ? const Offset(12, 2) : const Offset(2, 12);
+      final before = corner();
+      final other = await tester.startGesture(const Offset(400, 300));
+      for (var i = 0; i < 12; i++) {
+        await other.moveBy(along);
+      }
+      await other.up();
+      await tester.pumpAndSettle();
+      if (layout.endless) {
+        expect(corner().dy, before.dy);
+        expect(corner().dx, lessThan(before.dx));
+      } else {
+        expect(corner().dx, before.dx);
+        expect(corner().dy, lessThan(before.dy));
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('keeps the top of an endless score made larger', (tester) async {
+    await tester.pumpWidget(view(row, space: 12));
+    await tester.drag(find.byType(ScoreView), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(view(row, space: 40));
+    await tester.pumpAndSettle();
+    expect(corner().dy, 0);
+    expect(corner().dx, greaterThan(10));
+  });
+
+  testWidgets('zooms no further than it may', (tester) async {
+    final asked = <double>[];
+    await tester.pumpWidget(
+      view(row, space: 10, onZoom: asked.add, leastSpace: 8, mostSpace: 15),
+    );
+    for (final (from, by) in [(50.0, 200.0), (250.0, -200.0)]) {
+      final a = await tester.startGesture(Offset(400 - from, 300));
+      final b = await tester.startGesture(Offset(400 + from, 300), pointer: 7);
+      final wide = controller.toScore(const Offset(width, 0))!.dx - corner().dx;
+      await a.moveBy(Offset(-by, 0));
+      await b.moveBy(Offset(by, 0));
+      await tester.pump();
+      final now = controller.toScore(const Offset(width, 0))!.dx - corner().dx;
+      expect(wide / now, closeTo(by > 0 ? 1.5 : 0.8, 0.01));
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+    }
+    expect(asked, [closeTo(15, 0.01), closeTo(8, 0.01)]);
   });
 
   test('has pieces without gaps or overlaps', () {

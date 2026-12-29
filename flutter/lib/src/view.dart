@@ -84,6 +84,8 @@ class ScoreView extends StatefulWidget {
     this.holdSigns = true,
     this.layers = const [],
     this.onZoom,
+    this.leastSpace = 0,
+    this.mostSpace = double.infinity,
     this.controller,
     this.padding = EdgeInsets.zero,
     this.pageGap = 12,
@@ -108,8 +110,9 @@ class ScoreView extends StatefulWidget {
   /// [onZoom].
   final bool fingerScrolls;
 
-  /// With the point of the layout: see [ScoreLayout.noteAt],
-  /// [ScorePlaces.staffHeadAt] and [ScoreLayout.timeAt].
+  /// With the point of the layout, which may lie outside it: see
+  /// [ScoreLayout.noteAt], [ScorePlaces.staffHeadAt] and [ScoreLayout.timeAt].
+  /// A touch that stops the view on its way is no tap, nor is a long one.
   final ValueChanged<Offset>? onTap, onLongPress;
 
   /// Marks a time, and may change with each frame: the score itself is not
@@ -140,6 +143,9 @@ class ScoreView extends StatefulWidget {
   /// Called at the end of a pinch with the [space] it asks for. To take it on
   /// is up to the host. Without this there is no zooming.
   final ValueChanged<double>? onZoom;
+
+  /// No pinch goes further than to these. A [space] beyond them stays.
+  final double leastSpace, mostSpace;
 
   final ScoreViewController? controller;
   final EdgeInsets padding;
@@ -269,6 +275,26 @@ class _ScoreViewState extends State<ScoreView>
   bool _dragged = false;
   Timer? _wheeled;
 
+  /// The way a finger drags, which the scroll view of that way sees to.
+  Axis? _dragAxis;
+
+  /// Whether it has begun since the finger came down.
+  bool _hasDragged = false;
+
+  /// How far a dragging finger has gone, and whether far enough the other way
+  /// to take the view along there too.
+  Offset _gone = Offset.zero;
+  bool _isFree = false;
+  VelocityTracker? _speed;
+
+  /// While the view goes on after a drag, and shortly after.
+  Timer? _coasting;
+  static const _settling = Duration(milliseconds: 150);
+
+  /// Whether what the fingers do can be a tap, and since when.
+  bool _canTap = false;
+  Duration _downAt = Duration.zero;
+
   /// The measure last scrolled to. Who has scrolled away is brought back with
   /// the next one.
   int? _followed;
@@ -359,6 +385,7 @@ class _ScoreViewState extends State<ScoreView>
     widget.cursor?.removeListener(_followCursor);
     if (widget.controller?._view == this) widget.controller?._view = null;
     _wheeled?.cancel();
+    _coasting?.cancel();
     _slide?.dispose();
     _across.dispose();
     _along.dispose();
@@ -494,8 +521,9 @@ class _ScoreViewState extends State<ScoreView>
       last.toScore(scroll + last.size.center(Offset.zero)),
       frame.size.center(Offset.zero),
     );
+    // So does who sees the top of an endless score.
     return frame.endless
-        ? Offset(whole ?? to.dx, to.dy)
+        ? Offset(whole ?? to.dx, last.endless && scroll.dy < 1 ? 0 : to.dy)
         : Offset(to.dx, whole ?? to.dy);
   }
 
@@ -864,15 +892,22 @@ class _ScoreViewState extends State<ScoreView>
   bool _onScroll(ScrollNotification scroll) {
     // Not the user's.
     if (_sliding) return false;
+    if (scroll is ScrollUpdateNotification && _dragged) {
+      _coasting?.cancel();
+      _coasting = Timer(_settling, () => _coasting = null);
+    }
     if (scroll is ScrollStartNotification) {
       _dragged = scroll.dragDetails != null;
       if (_dragged) {
+        _dragAxis = scroll.metrics.axis;
+        _hasDragged = true;
         _isAway = true;
         _isCutOff = false;
         if (scroll.metrics.axis != _frame?.axis) _stopSlide();
       }
     } else if (scroll is ScrollEndNotification) {
-      _dragged = false;
+      // Not when only the other way has come to its end.
+      if (scroll.metrics.axis == _dragAxis) _dragged = false;
     } else if (scroll is UserScrollNotification &&
         scroll.direction != ScrollDirection.idle &&
         !_dragged) {
@@ -889,7 +924,15 @@ class _ScoreViewState extends State<ScoreView>
   static const _leastZoom = 0.2, _mostZoom = 5.0;
 
   void _onDown(PointerDownEvent event) {
-    if (_pointers.isEmpty) _several = false;
+    if (_pointers.isEmpty) {
+      _several = false;
+      _canTap = _coasting == null;
+      _downAt = event.timeStamp;
+      _hasDragged = false;
+      _gone = Offset.zero;
+      _isFree = false;
+      _speed = VelocityTracker.withKind(event.kind);
+    }
     if (event.kind == PointerDeviceKind.mouse) return;
     _pointers[event.pointer] = event.localPosition;
     if (_isTurning) _isCutOff = true;
@@ -902,9 +945,66 @@ class _ScoreViewState extends State<ScoreView>
     _pointers[event.pointer] = event.localPosition;
     final span = _span;
     if (span != null && _pointers.length == 2) _pinch(_middle, _apart / span);
+    if (!_several) _dragAcross(event);
+  }
+
+  /// Takes the view along the way that the scroll view with the drag does not:
+  /// a finger goes both ways, once it is clear that it means to.
+  void _dragAcross(PointerMoveEvent event) {
+    _speed?.addPosition(event.timeStamp, event.localPosition);
+    _gone += event.localDelta;
+    final position = _otherWay;
+    if (position == null) return;
+    final sideways = _dragAxis == Axis.horizontal;
+    final main = (sideways ? _gone.dx : _gone.dy).abs();
+    final other = (sideways ? _gone.dy : _gone.dx).abs();
+    if (!_isFree) {
+      _isFree = other > kPanSlop || (other > kTouchSlop && other > main / 2);
+      return;
+    }
+    final by = sideways ? event.localDelta.dy : event.localDelta.dx;
+    _sliding = true;
+    position.jumpTo(
+      (position.pixels - by).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+    _sliding = false;
+  }
+
+  /// What scrolls the way that is not dragged, if there is anywhere to go.
+  ScrollPosition? get _otherWay {
+    final axis = _dragAxis, frame = _frame;
+    if (axis == null || frame == null || !_hasDragged) return null;
+    final controller = axis == frame.axis ? _across : _along;
+    if (!controller.hasClients) return null;
+    final position = controller.position;
+    return position.maxScrollExtent > position.minScrollExtent
+        ? position
+        : null;
+  }
+
+  /// The way that was dragged goes on by itself.
+  void _letGo() {
+    final position = _otherWay;
+    final speed = _speed?.getVelocity().pixelsPerSecond;
+    if (!_isFree || speed == null) return;
+    if (position is ScrollPositionWithSingleContext) {
+      final by = _dragAxis == Axis.horizontal ? speed.dy : speed.dx;
+      _sliding = true;
+      position.goBallistic(
+        by.abs() < kMinFlingVelocity
+            ? 0
+            : -by.clamp(-kMaxFlingVelocity, kMaxFlingVelocity),
+      );
+      _sliding = false;
+    }
   }
 
   void _onUp(PointerEvent event) {
+    if (event.timeStamp - _downAt >= kLongPressTimeout) _canTap = false;
+    if (event is PointerUpEvent && _pointers.length == 1 && !_several) _letGo();
     if (_pointers.remove(event.pointer) != null) {
       if (_pointers.length < 2) _endPinch();
       if (_pointers.length == 2) _goOnPinching();
@@ -944,7 +1044,10 @@ class _ScoreViewState extends State<ScoreView>
     if (!_pinching || held == null) return;
     setState(() {
       _held = (score: held.score, view: focus);
-      _zoom = zoom.clamp(_leastZoom, _mostZoom);
+      _zoom = zoom.clamp(
+        max(_leastZoom, min(widget.leastSpace / widget.space, 1)),
+        min(_mostZoom, max(widget.mostSpace / widget.space, 1)),
+      );
     });
   }
 
@@ -982,6 +1085,28 @@ class _ScoreViewState extends State<ScoreView>
     ),
   );
 
+  void _tell(ValueChanged<Offset> of, Offset at) {
+    final point = _toScore(at);
+    if (!_several && point != null) of(point);
+  }
+
+  /// Around all of the view: beside the score is a place too.
+  Widget _tapping(Widget child) {
+    final onTap = widget.onTap, onLongPress = widget.onLongPress;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: onTap == null
+          ? null
+          : (d) {
+              if (_canTap) _tell(onTap, d.localPosition);
+            },
+      onLongPressStart: onLongPress == null
+          ? null
+          : (d) => _tell(onLongPress, d.localPosition),
+      child: child,
+    );
+  }
+
   Widget _build(BuildContext context, BoxConstraints constraints) {
     var size = constraints.biggest;
     if (!size.isFinite) {
@@ -999,19 +1124,21 @@ class _ScoreViewState extends State<ScoreView>
     }
     return SizedBox.fromSize(
       size: size,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: 0,
-          minHeight: 0,
-          maxWidth: frame.size.width,
-          maxHeight: frame.size.height,
-          child: Transform.scale(
-            scale: _zoom,
+      child: _tapping(
+        ClipRect(
+          child: OverflowBox(
             alignment: Alignment.topLeft,
-            child: SizedBox.fromSize(
-              size: frame.size,
-              child: _scrolling(frame),
+            minWidth: 0,
+            minHeight: 0,
+            maxWidth: frame.size.width,
+            maxHeight: frame.size.height,
+            child: Transform.scale(
+              scale: _zoom,
+              alignment: Alignment.topLeft,
+              child: SizedBox.fromSize(
+                size: frame.size,
+                child: _scrolling(frame),
+              ),
             ),
           ),
         ),
@@ -1132,63 +1259,51 @@ class _ScoreViewState extends State<ScoreView>
             );
     }
 
-    void tell(ValueChanged<Offset> of, Offset local) {
-      if (!_several) of(local / space + region.topLeft);
-    }
-
-    final onTap = widget.onTap, onLongPress = widget.onLongPress;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: onTap == null ? null : (d) => tell(onTap, d.localPosition),
-      onLongPressStart: onLongPress == null
-          ? null
-          : (d) => tell(onLongPress, d.localPosition),
-      child: ClipRect(
-        child: SizedBox.fromSize(
-          size: region.size * space,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (layout.pageCount > 0)
-                ColoredBox(color: widget.texts.theme.paper),
-              ?layers(below: true),
+    return ClipRect(
+      child: SizedBox.fromSize(
+        size: region.size * space,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (layout.pageCount > 0)
+              ColoredBox(color: widget.texts.theme.paper),
+            ?layers(below: true),
+            apart(
+              ScorePainter(
+                layout: layout,
+                texts: widget.texts,
+                space: space,
+                region: region,
+                first: first,
+                end: end,
+                selected: widget.selected,
+              ),
+            ),
+            if (colors != null)
               apart(
-                ScorePainter(
+                ColorsPainter(
                   layout: layout,
                   texts: widget.texts,
                   space: space,
                   region: region,
                   first: first,
                   end: end,
-                  selected: widget.selected,
+                  colors: colors,
                 ),
               ),
-              if (colors != null)
-                apart(
-                  ColorsPainter(
-                    layout: layout,
-                    texts: widget.texts,
-                    space: space,
-                    region: region,
-                    first: first,
-                    end: end,
-                    colors: colors,
-                  ),
+            if (cursor != null)
+              apart(
+                CursorPainter(
+                  layout: layout,
+                  cursor: cursor,
+                  shape: widget.cursorShape,
+                  color: widget.cursorColor ?? widget.texts.theme.cursor,
+                  space: space,
+                  region: region,
                 ),
-              if (cursor != null)
-                apart(
-                  CursorPainter(
-                    layout: layout,
-                    cursor: cursor,
-                    shape: widget.cursorShape,
-                    color: widget.cursorColor ?? widget.texts.theme.cursor,
-                    space: space,
-                    region: region,
-                  ),
-                ),
-              ?layers(below: false),
-            ],
-          ),
+              ),
+            ?layers(below: false),
+          ],
         ),
       ),
     );
