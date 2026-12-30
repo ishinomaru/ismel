@@ -14,6 +14,9 @@ void main(List<String> args) async {
     // For the files that are added.
     output.dependencies.add(source);
     final windows = os == OS.windows;
+    // Reads and transposes about a seventh faster. Not every linker of a
+    // desktop can.
+    final wholeProgram = os == OS.android || os == OS.iOS || os == OS.macOS;
     await CBuilder.library(
       name: 'ismel',
       assetName: 'src/bindings.dart',
@@ -29,8 +32,15 @@ void main(List<String> args) async {
       ],
       includes: ['../include', '../src', '../third_party/pugixml'],
       libraries: [if (os == OS.android || os == OS.linux) 'm'],
-      defines: {'ISMEL_SHARED': null, 'ISMEL_BUILDING': null},
-      flags: windows ? ['/utf-8', '/EHsc'] : ['-fvisibility=hidden'],
+      defines: {
+        'ISMEL_SHARED': null,
+        'ISMEL_BUILDING': null,
+        // Halves what a score takes, as in CMakeLists.txt.
+        'PUGIXML_COMPACT': null,
+      },
+      flags: windows
+          ? ['/utf-8', '/EHsc']
+          : ['-fvisibility=hidden', if (wholeProgram) '-flto'],
     ).run(
       input: input,
       output: output,

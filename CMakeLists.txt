@@ -25,6 +25,8 @@ endif()
 
 add_library(ismel_pugixml STATIC third_party/pugixml/pugixml.cpp)
 target_include_directories(ismel_pugixml SYSTEM PUBLIC third_party/pugixml)
+# Halves what a score takes. All that includes its header must agree on it.
+target_compile_definitions(ismel_pugixml PUBLIC PUGIXML_COMPACT)
 
 add_library(ismel STATIC
     src/c_api.cpp
