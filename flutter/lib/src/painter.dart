@@ -114,11 +114,10 @@ class ScoreTexts {
 
   _Sheet _sheetOf(ScoreLayout layout, double scale) {
     final i = _sheets.indexWhere((sheet) => sheet.isOf(layout, scale));
-    if (i < 0 && _sheets.length >= _mostSheets) _sheets.removeAt(0).dispose();
-    final sheet = i < 0 ? _Sheet(this, layout, scale) : _sheets.removeAt(i);
     // The one last drawn from goes last.
-    _sheets.add(sheet);
-    return sheet;
+    if (i >= 0) return (_sheets..add(_sheets.removeAt(i))).last;
+    if (_sheets.length >= _mostSheets) _sheets.removeAt(0).dispose();
+    return (_sheets..add(_Sheet(this, layout, scale))).last;
   }
 
   static ui.Paragraph _shape(
@@ -187,6 +186,7 @@ class _Sheet {
     final byHeight = signs.entries.toList()
       ..sort((a, b) => a.value.height.compareTo(b.value.height));
     // What is too large is drawn by itself. There is little of it in sight.
+    final packer = _Packer(_places);
     for (final MapEntry(key: (code, size), value: box) in byHeight) {
       final p = ScoreTexts._shape(
         String.fromCharCode(code),
@@ -194,25 +194,27 @@ class _Sheet {
         4 * size * scale,
         _white,
       );
-      _put(glyphKey(code, size), p, box);
+      final hasRoom = packer.put(glyphKey(code, size), p, box);
+      p.dispose();
+      if (!hasRoom) break;
     }
-    _putTexts(texts, layout);
-    if (_places.isEmpty) return;
-    final picture = _recorder.endRecording();
-    _image = picture.toImageSync(_side.toInt(), _bottom.toInt());
-    picture.dispose();
+    _putTexts(packer, texts, layout);
+    _image = packer.finish();
   }
 
   /// Those that there is room for. The rest are not even shaped.
-  void _putTexts(ScoreTexts texts, ScoreLayout layout) {
+  void _putTexts(_Packer packer, ScoreTexts texts, ScoreLayout layout) {
     final (:ints, :floats) = layout.texts;
     final styles = [
       for (final style in ScoreTextStyle.values) texts.theme.styleOf(style),
     ];
+    var most = double.infinity;
     for (var item = 0; ; item++) {
       final i = item * ScoreLayout.textFields;
       if (i >= ints.length) return;
-      final text = layout.textOf(item), size = floats[i + 7] * scale;
+      final size = floats[i + 7] * scale;
+      if (size >= most) continue;
+      final text = layout.textOf(item);
       final style = styles[ints[i + 1]];
       final key = textKey(text, ints[i + 1], floats[i + 7]);
       if (_places.containsKey(key) || !_isInk(style) || _hasPictures(text)) {
@@ -226,48 +228,12 @@ class _Sheet {
         p.maxIntrinsicWidth,
         p.height - p.alphabeticBaseline,
       ).inflate(size / 4);
-      if (!_put(key, p, box)) return;
-    }
-  }
-
-  /// Draws what covers [covered] around its origin, if there is room. False when
-  /// it is full.
-  bool _put(Object key, ui.Paragraph p, Rect covered) {
-    // Whole pixels, and one more around for smooth edges.
-    final box = Rect.fromLTRB(
-      covered.left.floorToDouble() - 1,
-      covered.top.floorToDouble() - 1,
-      covered.right.ceilToDouble() + 1,
-      covered.bottom.ceilToDouble() + 1,
-    );
-    if (box.width > _side) {
+      if (!packer.put(key, p, box)) most = size;
       p.dispose();
-      return true;
     }
-    if (_x + box.width > _side) {
-      _x = 0;
-      _y = _bottom;
-    }
-    final fits = _y + box.height <= _side;
-    if (fits) {
-      final at = Offset(_x, _y);
-      _canvas.drawParagraph(
-        p,
-        at - box.topLeft - Offset(0, p.alphabeticBaseline),
-      );
-      _places[key] = (rect: at & box.size, origin: -box.topLeft);
-      _x += box.width;
-      _bottom = max(_bottom, _y + box.height);
-    }
-    p.dispose();
-    return fits;
   }
 
   static const _white = Color(0xFFFFFFFF);
-  final _recorder = ui.PictureRecorder();
-  Canvas? _drawn;
-  Canvas get _canvas => _drawn ??= Canvas(_recorder);
-  double _x = 0, _y = 0, _bottom = 0;
 
   static Object glyphKey(int code, double size) => (code, size);
   static Object textKey(String text, int style, double size) =>
@@ -294,7 +260,6 @@ class _Sheet {
   final double scale;
   final WeakReference<ScoreLayout> _layout;
 
-  static const _side = 2048.0;
   final _places = <Object, ({Rect rect, Offset origin})>{};
   ui.Image? _image;
 
@@ -302,6 +267,54 @@ class _Sheet {
       this.scale == scale && identical(_layout.target, layout);
 
   void dispose() => _image?.dispose();
+}
+
+/// Puts things in rows on one image.
+class _Packer {
+  _Packer(Map<Object, ({Rect rect, Offset origin})> places)
+    : this._(places, ui.PictureRecorder());
+  _Packer._(this.places, this._recorder) : _canvas = Canvas(_recorder);
+
+  /// Where each went, and its origin in there.
+  final Map<Object, ({Rect rect, Offset origin})> places;
+  final ui.PictureRecorder _recorder;
+  final Canvas _canvas;
+
+  static const _side = 2048.0;
+  double _x = 0, _y = 0, _bottom = 0;
+
+  /// Draws what covers [covered] around its origin. False when there is no room
+  /// left for it. What is larger than all of the image is left out.
+  bool put(Object key, ui.Paragraph p, Rect covered) {
+    // Whole pixels, and one more around for smooth edges.
+    final box = Rect.fromLTRB(
+      covered.left.floorToDouble() - 1,
+      covered.top.floorToDouble() - 1,
+      covered.right.ceilToDouble() + 1,
+      covered.bottom.ceilToDouble() + 1,
+    );
+    if (box.width > _side || box.height > _side) return true;
+    final at = _x + box.width > _side ? Offset(0, _bottom) : Offset(_x, _y);
+    if (at.dy + box.height > _side) return false;
+    _canvas.drawParagraph(
+      p,
+      at - box.topLeft - Offset(0, p.alphabeticBaseline),
+    );
+    places[key] = (rect: at & box.size, origin: -box.topLeft);
+    _x = at.dx + box.width;
+    _y = at.dy;
+    _bottom = max(_bottom, at.dy + box.height);
+    return true;
+  }
+
+  ui.Image? finish() {
+    final picture = _recorder.endRecording();
+    final image = places.isEmpty
+        ? null
+        : picture.toImageSync(_side.toInt(), _bottom.toInt());
+    picture.dispose();
+    return image;
+  }
 }
 
 /// Draws single items of a layout, where they are in [region], each in the
@@ -462,7 +475,11 @@ class _ItemPainter {
     if (ratio == null) return false;
     final sheet = _sheet ??= texts._sheetOf(layout, space * ratio);
     final place = sheet._places[key];
-    if (place == null) return false;
+    if (place == null) {
+      // It goes over the ones before it.
+      flushSheet();
+      return false;
+    }
     final (:rect, :origin) = place;
     _transforms.addAll([
       1 / ratio,

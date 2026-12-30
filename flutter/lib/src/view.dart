@@ -382,12 +382,9 @@ class _ScoreViewState extends State<ScoreView>
 
   /// See [ScorePainter.pixelRatio]. Not out of sight, where iOS makes no image,
   /// and would leave the one that is kept empty.
-  double? get _pixelRatio => switch (WidgetsBinding.instance.lifecycleState) {
-    null ||
-    AppLifecycleState.resumed ||
-    AppLifecycleState.inactive => MediaQuery.maybeDevicePixelRatioOf(context),
-    _ => null,
-  };
+  double? get _pixelRatio => WidgetsBinding.instance.framesEnabled
+      ? MediaQuery.maybeDevicePixelRatioOf(context)
+      : null;
 
   @override
   void didUpdateWidget(ScoreView old) {

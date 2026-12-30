@@ -24,6 +24,13 @@ Future<List<int>> picture(WidgetTester tester, GlobalKey shown) async {
   return bytes ?? const [];
 }
 
+Future<void> loadMusicFont() {
+  final font = File('fonts/Bravura.otf').readAsBytesSync();
+  final loader = FontLoader('packages/ismel_flutter/Bravura')
+    ..addFont(Future.value(ByteData.sublistView(font)));
+  return loader.load();
+}
+
 void main() {
   final texts = ScoreTexts(const ScoreTheme());
   final score = Score.parse(
@@ -2247,10 +2254,7 @@ void main() {
   testWidgets('draws the same from a sheet of its signs and texts', (
     tester,
   ) async {
-    final font = File('fonts/Bravura.otf').readAsBytesSync();
-    await (FontLoader(
-      'packages/ismel_flutter/Bravura',
-    )..addFont(Future.value(ByteData.sublistView(font)))).load();
+    await loadMusicFont();
     final made = <ui.Image>[], disposed = <ui.Image>[];
     ui.Image.onCreate = made.add;
     ui.Image.onDispose = disposed.add;
@@ -2353,7 +2357,7 @@ void main() {
   testWidgets('draws texts with colours of their own by themselves', (
     tester,
   ) async {
-    Future<Set<int>> inks(TextStyle style, String word) async {
+    Future<({Set<int> all, int? head})> inks(TextStyle style) async {
       final texts = ScoreTexts(ScoreTheme(text: style));
       final layout = ScoreLayout(
         Score.parse(
@@ -2361,35 +2365,41 @@ void main() {
             '<score-partwise><part-list><score-part id="P"><part-name/>'
             '</score-part></part-list><part id="P"><measure number="1">'
             '<attributes><divisions>1</divisions></attributes>'
-            '<note><rest/><duration>4</duration><lyric><text>$word</text>'
+            '<note><rest/><duration>4</duration><lyric><text>la</text>'
             '</lyric></note><note><pitch><step>C</step><octave>5</octave>'
-            '</pitch><duration>4</duration><lyric><text>$word</text></lyric>'
+            '</pitch><duration>1</duration><type>quarter</type><lyric><text>la</text></lyric>'
             '</note></measure></part></score-partwise>',
           ),
         ),
         measureText: texts.measure,
       );
       expect(layout.texts.ints, isNotEmpty);
+      final region = layout.systemRegion(0);
       final recorder = ui.PictureRecorder();
       ScorePainter(
         layout: layout,
         texts: texts,
         space: 10,
-        region: layout.systemRegion(0),
+        region: region,
         first: 0,
         end: 1,
         pixelRatio: 1,
       ).paint(Canvas(recorder)..translate(0, 100), Size.infinite);
       final image = recorder.endRecording().toImageSync(600, 500);
       final data = await tester.runAsync(image.toByteData);
-      return {
-        for (var i = 0; i < (data?.lengthInBytes ?? 0); i += 4)
-          data?.getUint32(i) ?? 0,
-      };
+      final head = (centreOf(layout, 1) - region.topLeft) * 10;
+      final pixel = (head.dy.round() + 100) * 600 + head.dx.round();
+      return (
+        all: {
+          for (var i = 0; i < (data?.lengthInBytes ?? 0); i += 4)
+            data?.getUint32(i) ?? 0,
+        },
+        head: data?.getUint32(4 * pixel),
+      );
     }
 
     const red = Color(0xFFFF0000);
-    expect(await inks(const TextStyle(), 'la'), isNot(contains(0xFF0000FF)));
+    expect((await inks(const TextStyle())).all, isNot(contains(0xFF0000FF)));
     for (final style in [
       // Letters are boxes here, and hide what is behind them.
       const TextStyle(backgroundColor: red, letterSpacing: 5),
@@ -2404,17 +2414,21 @@ void main() {
         decorationThickness: 5,
       ),
     ]) {
-      expect(await inks(style, 'la'), contains(0xFF0000FF), reason: '$style');
+      expect((await inks(style)).all, contains(0xFF0000FF), reason: '$style');
     }
+    // It hides a head it lies on, which is drawn before it.
+    expect((await inks(const TextStyle())).head, 0x000000FF);
+    const tall = TextStyle(backgroundColor: red, height: 9);
+    expect((await inks(tall)).head, 0xFF0000FF);
   });
 
-  testWidgets('has the other texts on its sheet beside one that is too long', (
+  testWidgets('has the other texts on its sheet beside one that is too large', (
     tester,
   ) async {
     final made = <ui.Image>[];
     ui.Image.onCreate = made.add;
     addTearDown(() => ui.Image.onCreate = null);
-    void draw(String title, {double ratio = 3}) {
+    void draw(String title, {double ratio = 3, double size = 4}) {
       final layout = ScoreLayout(
         Score.parse(
           utf8.encode(
@@ -2429,6 +2443,7 @@ void main() {
             '</measure></part></score-partwise>',
           ),
         ),
+        titleSize: size,
         measureText: texts.measure,
       );
       ScorePainter(
@@ -2447,6 +2462,10 @@ void main() {
     expect(made, hasLength(2));
     expect(made.first.height, greaterThan(500));
     expect(made.last.height, closeTo(made.first.height, 150));
+    // Not quite as tall as all of the image, but more than is left of it.
+    draw('A', ratio: 4.2, size: 40);
+    expect(made.last.height, greaterThan(500));
+    made.removeLast();
     // Nothing at all fits.
     draw('A', ratio: 1000);
     expect(made, hasLength(2));
@@ -2478,10 +2497,7 @@ void main() {
 
   testWidgets('draws the frets of a tablature on its strings', (tester) async {
     // Without it the signs are boxes, which cover the strings.
-    final font = File('fonts/Bravura.otf').readAsBytesSync();
-    await (FontLoader(
-      'packages/ismel_flutter/Bravura',
-    )..addFont(Future.value(ByteData.sublistView(font)))).load();
+    await loadMusicFont();
     final score = Score.parse(
       File('../tests/fixtures/tab.musicxml').readAsBytesSync(),
     );
