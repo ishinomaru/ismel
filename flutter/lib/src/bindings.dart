@@ -372,3 +372,6 @@ external int ismel_layout_time_at(
   double y,
   Pointer<Double> at,
 );
+
+@Native<Int32 Function(Uint32, Pointer<Double>)>()
+external int ismel_glyph_box(int code, Pointer<Double> box);

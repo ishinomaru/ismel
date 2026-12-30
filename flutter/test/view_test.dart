@@ -500,6 +500,7 @@ void main() {
           )
           .first;
       final painter = tester.widget<CustomPaint>(drawn).painter as ScorePainter;
+      expect(painter.pixelRatio, tester.view.devicePixelRatio);
       expect(
         tester.getTopLeft(drawn) - painter.region.topLeft * painter.space,
         Offset(layout.endless ? 0 : (width - 60 * 12) / 2, 0),
@@ -2241,6 +2242,238 @@ void main() {
       );
       expect(await inkOf(second.translate(0, 10000)), 0);
     });
+  });
+
+  testWidgets('draws the same from a sheet of its signs and texts', (
+    tester,
+  ) async {
+    final font = File('fonts/Bravura.otf').readAsBytesSync();
+    await (FontLoader(
+      'packages/ismel_flutter/Bravura',
+    )..addFont(Future.value(ByteData.sublistView(font)))).load();
+    final made = <ui.Image>[], disposed = <ui.Image>[];
+    ui.Image.onCreate = made.add;
+    ui.Image.onDispose = disposed.add;
+    addTearDown(() => ui.Image.onCreate = ui.Image.onDispose = null);
+    final texts = ScoreTexts(const ScoreTheme());
+    // As large as the screen of a phone, in pixels.
+    const width = 1080, height = 1200, ratio = 3.0;
+    ui.Picture draw(
+      double space, {
+      required bool sheet,
+      bool coloured = false,
+    }) {
+      final recorder = ui.PictureRecorder();
+      final region = column.systemRegion(0);
+      // In the middle: a note, or the clef, which is the largest sign.
+      final (:ints, :floats) = column.glyphs;
+      final clef = ints.indexOf(0xE050);
+      final middle = coloured
+          ? centreOf(column, 0)
+          : Offset(floats[clef + 2] + 1, floats[clef + 3]);
+      final first = (middle - region.topLeft) * space;
+      final canvas = Canvas(recorder)
+        ..scale(ratio)
+        ..translate(180 - first.dx, 200 - first.dy);
+      final painter = coloured
+          ? ColorsPainter(
+              layout: column,
+              texts: texts,
+              space: space,
+              region: region,
+              first: 0,
+              end: 1,
+              pixelRatio: sheet ? ratio : null,
+              colors: const AlwaysStoppedAnimation({
+                0: Color(0xFFFF0000),
+                1: Color(0x8000FF00),
+              }),
+            )
+          : ScorePainter(
+              layout: column,
+              texts: texts,
+              space: space,
+              region: region,
+              first: 0,
+              end: 1,
+              pixelRatio: sheet ? ratio : null,
+              selected: const {2},
+            );
+      painter.paint(canvas, Size.infinite);
+      return recorder.endRecording();
+    }
+
+    Future<Uint8List> pixels(ui.Picture picture) async {
+      final image = picture.toImageSync(width, height);
+      final data = await tester.runAsync(image.toByteData);
+      image.dispose();
+      return data!.buffer.asUint8List();
+    }
+
+    // The last is too large for some of the signs, though not for all.
+    for (final space in [6.0, 20.0, 100.0]) {
+      for (final coloured in [false, true]) {
+        final apart = await pixels(
+          draw(space, sheet: false, coloured: coloured),
+        );
+        made.clear();
+        final picture = draw(space, sheet: true, coloured: coloured);
+        // One for a size, whoever draws first.
+        expect(made, hasLength(coloured ? 0 : 1));
+        final together = await pixels(picture);
+        var ink = 0, off = 0;
+        for (var i = 0; i < apart.length; i++) {
+          ink += apart[i];
+          off += (apart[i] - together[i]).abs();
+        }
+        expect(ink, greaterThan(100000), reason: '$space');
+        // Smooth edges are not where they were to a fraction of a pixel, which
+        // is more of a few small notes than of all.
+        expect(
+          off / ink,
+          lessThan(coloured ? 0.1 : 0.05),
+          reason: '$space $coloured',
+        );
+      }
+    }
+    made.clear();
+    disposed.clear();
+    draw(20, sheet: true);
+    expect(made, isEmpty);
+    draw(6, sheet: true);
+    // That of 100 goes, which was drawn from the longest ago.
+    expect(made, hasLength(1));
+    expect(disposed, hasLength(1));
+    draw(20, sheet: true);
+    expect(made, hasLength(1));
+    texts.dispose();
+    expect(disposed, hasLength(3));
+  });
+
+  testWidgets('draws texts with colours of their own by themselves', (
+    tester,
+  ) async {
+    Future<Set<int>> inks(TextStyle style, String word) async {
+      final texts = ScoreTexts(ScoreTheme(text: style));
+      final layout = ScoreLayout(
+        Score.parse(
+          utf8.encode(
+            '<score-partwise><part-list><score-part id="P"><part-name/>'
+            '</score-part></part-list><part id="P"><measure number="1">'
+            '<attributes><divisions>1</divisions></attributes>'
+            '<note><rest/><duration>4</duration><lyric><text>$word</text>'
+            '</lyric></note><note><pitch><step>C</step><octave>5</octave>'
+            '</pitch><duration>4</duration><lyric><text>$word</text></lyric>'
+            '</note></measure></part></score-partwise>',
+          ),
+        ),
+        measureText: texts.measure,
+      );
+      expect(layout.texts.ints, isNotEmpty);
+      final recorder = ui.PictureRecorder();
+      ScorePainter(
+        layout: layout,
+        texts: texts,
+        space: 10,
+        region: layout.systemRegion(0),
+        first: 0,
+        end: 1,
+        pixelRatio: 1,
+      ).paint(Canvas(recorder)..translate(0, 100), Size.infinite);
+      final image = recorder.endRecording().toImageSync(600, 500);
+      final data = await tester.runAsync(image.toByteData);
+      return {
+        for (var i = 0; i < (data?.lengthInBytes ?? 0); i += 4)
+          data?.getUint32(i) ?? 0,
+      };
+    }
+
+    const red = Color(0xFFFF0000);
+    expect(await inks(const TextStyle(), 'la'), isNot(contains(0xFF0000FF)));
+    for (final style in [
+      // Letters are boxes here, and hide what is behind them.
+      const TextStyle(backgroundColor: red, letterSpacing: 5),
+      TextStyle(foreground: Paint()..color = red),
+      TextStyle(background: Paint()..color = red, letterSpacing: 5),
+      const TextStyle(
+        shadows: [Shadow(color: red, offset: Offset(3, 3))],
+      ),
+      const TextStyle(
+        decoration: TextDecoration.underline,
+        decorationColor: red,
+        decorationThickness: 5,
+      ),
+    ]) {
+      expect(await inks(style, 'la'), contains(0xFF0000FF), reason: '$style');
+    }
+  });
+
+  testWidgets('has the other texts on its sheet beside one that is too long', (
+    tester,
+  ) async {
+    final made = <ui.Image>[];
+    ui.Image.onCreate = made.add;
+    addTearDown(() => ui.Image.onCreate = null);
+    void draw(String title, {double ratio = 3}) {
+      final layout = ScoreLayout(
+        Score.parse(
+          utf8.encode(
+            '<score-partwise><movement-title>$title</movement-title>'
+            '<part-list><score-part id="P"><part-name/></score-part>'
+            '</part-list><part id="P"><measure number="1">'
+            '<attributes><divisions>1</divisions></attributes>'
+            '${[for (var i = 0; i < 80; i++) '<note><pitch><step>C</step>'
+                  '<octave>5</octave></pitch><duration>1</duration>'
+                  '<type>quarter</type><lyric><text>word$i</text></lyric>'
+                  '</note>'].join()}'
+            '</measure></part></score-partwise>',
+          ),
+        ),
+        measureText: texts.measure,
+      );
+      ScorePainter(
+        layout: layout,
+        texts: texts,
+        space: 8,
+        region: layout.systemRegion(0),
+        first: 0,
+        end: 1,
+        pixelRatio: ratio,
+      ).paint(Canvas(ui.PictureRecorder()), Size.infinite);
+    }
+
+    draw('A');
+    draw('A' * 200);
+    expect(made, hasLength(2));
+    expect(made.first.height, greaterThan(500));
+    expect(made.last.height, closeTo(made.first.height, 150));
+    // Nothing at all fits.
+    draw('A', ratio: 1000);
+    expect(made, hasLength(2));
+  });
+
+  testWidgets('keeps no image that is made out of sight', (tester) async {
+    double? ratio() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<ScorePainter>()
+        .first
+        .pixelRatio;
+    void go(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    await tester.pumpWidget(view(row));
+    expect(ratio(), isNotNull);
+    go(AppLifecycleState.inactive);
+    go(AppLifecycleState.hidden);
+    await tester.pumpWidget(view(column));
+    // No frame comes by itself then.
+    tester.binding.scheduleForcedFrame();
+    await tester.pump();
+    expect(ratio(), isNull);
+    go(AppLifecycleState.inactive);
+    go(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(ratio(), isNotNull);
   });
 
   testWidgets('draws the frets of a tablature on its strings', (tester) async {

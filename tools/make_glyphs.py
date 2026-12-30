@@ -73,7 +73,7 @@ def main(metadata_path, names_path, out_path):
     def number(v):
         return repr(round(float(v), 4))
 
-    rows = []
+    rows, fields = [], []
     for name in GLYPHS:
         box = meta["glyphBBoxes"][name]
         anchors = meta["glyphsWithAnchors"].get(name, {})
@@ -91,6 +91,7 @@ def main(metadata_path, names_path, out_path):
             name, name)
         text = ", ".join(number(v) for v in values)
         rows.append(f"inline constexpr Glyph {field}{{{code}, {text}}};")
+        fields.append(field)
 
     defaults = []
     for key, value in meta["engravingDefaults"].items():
@@ -118,7 +119,9 @@ namespace glyphs {{
 
 """)
         f.write("\n".join(rows))
-        f.write("\n\n}  // namespace glyphs\n\n")
+        f.write("\n\ninline constexpr const Glyph* all[] = {\n    ")
+        f.write(",\n    ".join(f"&{field}" for field in fields))
+        f.write("};\n\n}  // namespace glyphs\n\n")
         f.write("/// The font's recommended line widths and distances.\n")
         f.write("namespace engraving {\n\n")
         f.write("\n".join(defaults))

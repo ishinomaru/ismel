@@ -93,19 +93,32 @@ class ScoreTexts {
     final known = _paragraphs[key];
     if (known != null) return known;
     // Each zoom has its own sizes. What was drawn already does not need them.
-    if (_paragraphs.length >= _mostParagraphs) dispose();
+    if (_paragraphs.length >= _mostParagraphs) _disposeParagraphs();
     return _paragraphs[key] = _shape(
       text,
-      style == null
-          ? const TextStyle(
-              fontFamily: 'Bravura',
-              package: 'ismel_flutter',
-              height: 1,
-            )
-          : theme.styleOf(style),
+      style == null ? _music : theme.styleOf(style),
       size,
       color,
     );
+  }
+
+  static const _music = TextStyle(
+    fontFamily: 'Bravura',
+    package: 'ismel_flutter',
+    height: 1,
+  );
+
+  // A score, and one in front of it.
+  static const _mostSheets = 2;
+  final _sheets = <_Sheet>[];
+
+  _Sheet _sheetOf(ScoreLayout layout, double scale) {
+    final i = _sheets.indexWhere((sheet) => sheet.isOf(layout, scale));
+    if (i < 0 && _sheets.length >= _mostSheets) _sheets.removeAt(0).dispose();
+    final sheet = i < 0 ? _Sheet(this, layout, scale) : _sheets.removeAt(i);
+    // The one last drawn from goes last.
+    _sheets.add(sheet);
+    return sheet;
   }
 
   static ui.Paragraph _shape(
@@ -134,12 +147,161 @@ class ScoreTexts {
       ..layout(const ui.ParagraphConstraints(width: double.infinity));
   }
 
-  void dispose() {
+  void _disposeParagraphs() {
     for (final p in _paragraphs.values) {
       p.dispose();
     }
     _paragraphs.clear();
   }
+
+  void dispose() {
+    _disposeParagraphs();
+    for (final sheet in _sheets) {
+      sheet.dispose();
+    }
+    _sheets.clear();
+  }
+}
+
+/// The signs and texts of a layout side by side in one image, each once, in
+/// white. All of them in sight are then drawn from it in one call, where a call
+/// each costs a renderer most of the time of a frame.
+class _Sheet {
+  _Sheet(ScoreTexts texts, ScoreLayout layout, this.scale)
+    : _layout = WeakReference(layout) {
+    final (:ints, :floats) = layout.glyphs;
+    final signs = <(int, double), Rect>{};
+    for (var i = 0; i < ints.length; i += ScoreLayout.glyphFields) {
+      final key = (ints[i], floats[i + 4]);
+      if (signs.containsKey(key)) continue;
+      final box = glyphBox(ints[i]);
+      if (box == null) continue;
+      final size = floats[i + 4] * scale;
+      signs[key] = Rect.fromLTRB(
+        box.left * size,
+        box.top * size,
+        box.right * size,
+        box.bottom * size,
+      );
+    }
+    final byHeight = signs.entries.toList()
+      ..sort((a, b) => a.value.height.compareTo(b.value.height));
+    // What is too large is drawn by itself. There is little of it in sight.
+    for (final MapEntry(key: (code, size), value: box) in byHeight) {
+      final p = ScoreTexts._shape(
+        String.fromCharCode(code),
+        ScoreTexts._music,
+        4 * size * scale,
+        _white,
+      );
+      _put(glyphKey(code, size), p, box);
+    }
+    _putTexts(texts, layout);
+    if (_places.isEmpty) return;
+    final picture = _recorder.endRecording();
+    _image = picture.toImageSync(_side.toInt(), _bottom.toInt());
+    picture.dispose();
+  }
+
+  /// Those that there is room for. The rest are not even shaped.
+  void _putTexts(ScoreTexts texts, ScoreLayout layout) {
+    final (:ints, :floats) = layout.texts;
+    final styles = [
+      for (final style in ScoreTextStyle.values) texts.theme.styleOf(style),
+    ];
+    for (var item = 0; ; item++) {
+      final i = item * ScoreLayout.textFields;
+      if (i >= ints.length) return;
+      final text = layout.textOf(item), size = floats[i + 7] * scale;
+      final style = styles[ints[i + 1]];
+      final key = textKey(text, ints[i + 1], floats[i + 7]);
+      if (_places.containsKey(key) || !_isInk(style) || _hasPictures(text)) {
+        continue;
+      }
+      final p = ScoreTexts._shape(text, style, size, _white);
+      // Letters may lean out of their line, and accents stand out of it.
+      final box = Rect.fromLTRB(
+        0,
+        -p.alphabeticBaseline,
+        p.maxIntrinsicWidth,
+        p.height - p.alphabeticBaseline,
+      ).inflate(size / 4);
+      if (!_put(key, p, box)) return;
+    }
+  }
+
+  /// Draws what covers [covered] around its origin, if there is room. False when
+  /// it is full.
+  bool _put(Object key, ui.Paragraph p, Rect covered) {
+    // Whole pixels, and one more around for smooth edges.
+    final box = Rect.fromLTRB(
+      covered.left.floorToDouble() - 1,
+      covered.top.floorToDouble() - 1,
+      covered.right.ceilToDouble() + 1,
+      covered.bottom.ceilToDouble() + 1,
+    );
+    if (box.width > _side) {
+      p.dispose();
+      return true;
+    }
+    if (_x + box.width > _side) {
+      _x = 0;
+      _y = _bottom;
+    }
+    final fits = _y + box.height <= _side;
+    if (fits) {
+      final at = Offset(_x, _y);
+      _canvas.drawParagraph(
+        p,
+        at - box.topLeft - Offset(0, p.alphabeticBaseline),
+      );
+      _places[key] = (rect: at & box.size, origin: -box.topLeft);
+      _x += box.width;
+      _bottom = max(_bottom, _y + box.height);
+    }
+    p.dispose();
+    return fits;
+  }
+
+  static const _white = Color(0xFFFFFFFF);
+  final _recorder = ui.PictureRecorder();
+  Canvas? _drawn;
+  Canvas get _canvas => _drawn ??= Canvas(_recorder);
+  double _x = 0, _y = 0, _bottom = 0;
+
+  static Object glyphKey(int code, double size) => (code, size);
+  static Object textKey(String text, int style, double size) =>
+      (text, style, size);
+
+  /// Whether it is all in the colour that is drawn with.
+  static bool _isInk(TextStyle style) =>
+      style.foreground == null &&
+      style.background == null &&
+      style.backgroundColor == null &&
+      style.decorationColor == null &&
+      (style.shadows ?? const []).isEmpty;
+
+  /// Whether there may be emoji in it, which have colours of their own. The
+  /// notes and accidentals among the symbols have none.
+  static bool _hasPictures(String text) => text.runes.any(
+    (c) =>
+        c > 0xFFFF ||
+        c == 0xFE0F ||
+        c >= 0x231A && c <= 0x2B55 && (c < 0x2669 || c > 0x266F),
+  );
+
+  /// Pixels of the screen to a staff space.
+  final double scale;
+  final WeakReference<ScoreLayout> _layout;
+
+  static const _side = 2048.0;
+  final _places = <Object, ({Rect rect, Offset origin})>{};
+  ui.Image? _image;
+
+  bool isOf(ScoreLayout layout, double scale) =>
+      this.scale == scale && identical(_layout.target, layout);
+
+  void dispose() => _image?.dispose();
 }
 
 /// Draws single items of a layout, where they are in [region], each in the
@@ -151,8 +313,9 @@ class _ItemPainter {
     this.texts,
     this.space,
     this.region,
-    this.colorOf,
-  ) {
+    this.colorOf, {
+    this.pixelRatio,
+  }) {
     canvas.translate(-region.left * space, -region.top * space);
   }
 
@@ -162,6 +325,9 @@ class _ItemPainter {
   final double space;
   final Rect region;
   final Color Function(int note) colorOf;
+
+  /// See [ScorePainter.pixelRatio].
+  final double? pixelRatio;
 
   // A glyph reaches no further than this from its origin, in its own size.
   // The sign of two octaves up is the widest.
@@ -274,6 +440,8 @@ class _ItemPainter {
     final x = floats[i + 2];
     final reach = _glyphReach * floats[i + 4];
     if (_outside(x - reach, x + reach)) return;
+    final key = _Sheet.glyphKey(ints[i], floats[i + 4]);
+    if (_fromSheet(key, x, floats[i + 3], ints[i + 1])) return;
     _paintGlyph(
       canvas,
       texts,
@@ -284,13 +452,58 @@ class _ItemPainter {
     );
   }
 
+  _Sheet? _sheet;
+  final _transforms = <double>[], _rects = <double>[];
+  final _tints = <int>[];
+
+  /// Whether the sheet has it. It is drawn with the others then.
+  bool _fromSheet(Object key, double x, double y, int note) {
+    final ratio = pixelRatio;
+    if (ratio == null) return false;
+    final sheet = _sheet ??= texts._sheetOf(layout, space * ratio);
+    final place = sheet._places[key];
+    if (place == null) return false;
+    final (:rect, :origin) = place;
+    _transforms.addAll([
+      1 / ratio,
+      0,
+      x * space - origin.dx / ratio,
+      y * space - origin.dy / ratio,
+    ]);
+    _rects.addAll([rect.left, rect.top, rect.right, rect.bottom]);
+    final color = colorOf(note);
+    _tints.add(color.withValues(colorSpace: ui.ColorSpace.sRGB).toARGB32());
+    return true;
+  }
+
+  /// Draws the glyphs and texts there have been since the last time.
+  void flushSheet() {
+    final image = _sheet?._image;
+    if (image == null || _tints.isEmpty) return;
+    canvas.drawRawAtlas(
+      image,
+      Float32List.fromList(_transforms),
+      Float32List.fromList(_rects),
+      Int32List.fromList(_tints),
+      BlendMode.modulate,
+      null,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    _transforms.clear();
+    _rects.clear();
+    _tints.clear();
+  }
+
   void text(int item) {
     final (:ints, :floats) = layout.texts;
     final i = item * ScoreLayout.textFields;
     final x = floats[i + 4];
     if (_outside(x, x + floats[i + 6])) return;
+    final text = layout.textOf(item);
+    final key = _Sheet.textKey(text, ints[i + 1], floats[i + 7]);
+    if (_fromSheet(key, x, floats[i + 5], ints[i])) return;
     final p = texts.paragraph(
-      layout.textOf(item),
+      text,
       ScoreTextStyle.values[ints[i + 1]],
       floats[i + 7] * space,
       colorOf(ints[i]),
@@ -312,6 +525,7 @@ abstract class _PiecePainter extends CustomPainter {
     required this.region,
     required this.first,
     required this.end,
+    this.pixelRatio,
     super.repaint,
   });
 
@@ -321,8 +535,14 @@ abstract class _PiecePainter extends CustomPainter {
   final Rect region;
   final int first, end;
 
+  /// Pixels of the screen to one of [space], for a picture that is made for a
+  /// screen and need not be sharp when it is made larger. Drawing is faster with
+  /// it. Null while the app is out of sight, where iOS makes no images.
+  final double? pixelRatio;
+
   @override
   bool shouldRepaint(covariant _PiecePainter old) =>
+      old.pixelRatio != pixelRatio ||
       old.layout != layout ||
       old.texts != texts ||
       old.space != space ||
@@ -340,6 +560,7 @@ class ScorePainter extends _PiecePainter {
     required super.region,
     required super.first,
     required super.end,
+    super.pixelRatio,
     this.selected = const {},
   });
 
@@ -355,6 +576,7 @@ class ScorePainter extends _PiecePainter {
       space,
       region,
       (note) => selected.contains(note) ? picked : color,
+      pixelRatio: pixelRatio,
     );
     // The title goes with the first system.
     final from = first == 0 ? null : layout.startsOf(first);
@@ -371,6 +593,7 @@ class ScorePainter extends _PiecePainter {
     paintAll(from?.curve, to.curve, items.curve);
     paintAll(from?.glyph, to.glyph, items.glyph);
     paintAll(from?.text, to.text, items.text);
+    items.flushSheet();
   }
 
   @override
@@ -389,6 +612,7 @@ class ColorsPainter extends _PiecePainter {
     required super.first,
     required super.end,
     required this.colors,
+    super.pixelRatio,
   }) : super(repaint: colors);
 
   final ValueListenable<Map<int, Color>> colors;
@@ -408,6 +632,7 @@ class ColorsPainter extends _PiecePainter {
       space,
       region,
       (note) => (colors[note] ?? texts.theme.color).withValues(alpha: 1),
+      pixelRatio: pixelRatio,
     );
     final index = layout.itemsByNote;
     final from = layout.startsOf(first), to = layout.startsOf(end);
@@ -438,6 +663,7 @@ class ColorsPainter extends _PiecePainter {
         paintAll(index.glyphs.of(note), from.glyph, to.glyph, items.glyph);
         paintAll(index.texts.of(note), from.text, to.text, items.text);
       }
+      items.flushSheet();
       if (alpha < 1) canvas.restore();
     });
   }

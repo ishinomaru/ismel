@@ -332,6 +332,10 @@ ISMEL_API int32_t ismel_layout_place_of(const ismel_layout* layout,
 ISMEL_API int32_t ismel_layout_time_at(const ismel_layout* layout,
                                        double x, double y, double* at);
 
+/* What a sign of the music font covers around its origin at scale 1: left, top,
+ * right and bottom, into `box`. 0 for one that no layout has. */
+ISMEL_API int32_t ismel_glyph_box(uint32_t code, double* box);
+
 #ifdef __cplusplus
 }
 #endif

@@ -2,7 +2,7 @@
 library;
 
 export 'src/follow.dart';
-export 'src/layout.dart';
+export 'src/layout.dart' hide glyphBox;
 export 'src/painter.dart';
 export 'src/places.dart';
 export 'src/playback.dart';

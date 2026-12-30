@@ -374,7 +374,20 @@ class _ScoreViewState extends State<ScoreView>
     _across.addListener(_tellMoved);
     _along.addListener(_tellMoved);
     _goToCursor();
+    void rebuild() => setState(() {});
+    _lifecycle = AppLifecycleListener(onShow: rebuild, onResume: rebuild);
   }
+
+  AppLifecycleListener? _lifecycle;
+
+  /// See [ScorePainter.pixelRatio]. Not out of sight, where iOS makes no image,
+  /// and would leave the one that is kept empty.
+  double? get _pixelRatio => switch (WidgetsBinding.instance.lifecycleState) {
+    null ||
+    AppLifecycleState.resumed ||
+    AppLifecycleState.inactive => MediaQuery.maybeDevicePixelRatioOf(context),
+    _ => null,
+  };
 
   @override
   void didUpdateWidget(ScoreView old) {
@@ -411,6 +424,7 @@ class _ScoreViewState extends State<ScoreView>
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     widget.cursor?.removeListener(_followCursor);
     if (widget.controller?._view == this) widget.controller?._view = null;
     _wheeled?.cancel();
@@ -1317,6 +1331,7 @@ class _ScoreViewState extends State<ScoreView>
     final region = frame.regionOf(i), wide = frame.layersOf(i);
     final (:first, :end) = _systemsIn(i);
     final space = frame.space;
+    final pixelRatio = _pixelRatio;
     // Apart, so that a moving cursor leaves the picture of the score.
     Widget apart(CustomPainter painter) =>
         RepaintBoundary(child: CustomPaint(painter: painter));
@@ -1354,6 +1369,7 @@ class _ScoreViewState extends State<ScoreView>
               region: region,
               first: first,
               end: end,
+              pixelRatio: pixelRatio,
               selected: widget.selected,
             ),
           ),
@@ -1366,6 +1382,7 @@ class _ScoreViewState extends State<ScoreView>
                 region: region,
                 first: first,
                 end: end,
+                pixelRatio: pixelRatio,
                 colors: colors,
               ),
             ),

@@ -6,6 +6,7 @@
 #include <limits>
 #include <new>
 
+#include "glyphs.h"
 #include "ismel/layout.h"
 #include "ismel/playback.h"
 #include "ismel/transpose.h"
@@ -530,4 +531,16 @@ int32_t ismel_layout_time_at(const ismel_layout* layout, double x,
   const ScoreTime time = layout->places.timeAt(x, y);
   *at = time.at;
   return time.measure;
+}
+
+int32_t ismel_glyph_box(uint32_t code, double* box) {
+  for (const Glyph* g : glyphs::all) {
+    if (g->code != code) continue;
+    box[0] = g->left;
+    box[1] = g->top;
+    box[2] = g->right;
+    box[3] = g->bottom;
+    return 1;
+  }
+  return 0;
 }

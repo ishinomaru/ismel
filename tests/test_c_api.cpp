@@ -145,6 +145,11 @@ int main() {
   CHECK_EQ(ismel_layout_place_of(l, 2, 0, &x), -1);
   CHECK_EQ(ismel_layout_time_at(l, items.notes[2].x + 0.01, 0, &at), 1);
   CHECK(at >= 0 && at < 0.1);
+  double covers[4] = {};
+  CHECK_EQ(ismel_glyph_box(0xE0A4, covers), 1);  // A black head.
+  CHECK(covers[0] == 0 && covers[1] == -0.5);
+  CHECK(covers[2] == 1.18 && covers[3] == 0.5);
+  CHECK_EQ(ismel_glyph_box('A', covers), 0);
 
   int32_t made = 9;
   CHECK_EQ(ismel_score_set_pitch(s, 0, 'H', 0, 4, &made),

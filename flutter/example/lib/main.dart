@@ -151,8 +151,11 @@ class _ScorePageState extends State<ScorePage>
       paper: colors.surfaceContainerLowest,
     );
     if (theme == _texts.theme) return;
+    final old = _texts;
     _texts = ScoreTexts(theme);
     _layout = null;
+    // It is drawn with until the next frame is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   @override

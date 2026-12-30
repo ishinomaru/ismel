@@ -135,6 +135,15 @@ typedef ItemsByNote = ({
   NoteItems texts,
 });
 
+/// What a sign of the music font covers around its origin, in staff spaces. Null
+/// for one that no layout has.
+Rect? glyphBox(int code) => using((arena) {
+  final box = arena<Double>(4);
+  return ismel_glyph_box(code, box) == 0
+      ? null
+      : Rect.fromLTRB(box[0], box[1], box[2], box[3]);
+});
+
 /// A score laid out. All lengths are in staff spaces.
 class ScoreLayout implements Finalizable {
   ScoreLayout._(

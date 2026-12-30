@@ -23,6 +23,9 @@ version may change the API.
 - `ScoreCursorShape.hairline`, `ScoreView.cursorColor`. The clef and key held at
   the left edge are faint, and layers go on over them.
 - Layers of a `ScoreView` may reach over the edge of the layout.
+- `ScoreView` draws signs and texts in one call, from an image that has each once. `ScorePainter.pixelRatio` does so for a painter of one's own.
+- A `Score` takes half the memory.
+- `ismel_glyph_box`.
 
 ## 0.1.0
 
