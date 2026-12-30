@@ -25,6 +25,11 @@ struct Column {
 /// they end.
 struct SignPlan {
   double key = 0, time = 0, end = 0;
+  /// Where a repeat starts, if the staff opens there.
+  std::optional<double> repeat = std::nullopt;
+  /// Within a system, how far the staff lines break off, with the bar line, for
+  /// blank space. The places are then from where they go on.
+  double gap = 0;
 };
 
 /// One system: which measures, and where everything stands in it.
@@ -38,14 +43,28 @@ struct SystemPlan {
   SignPlan prefix;                // From the start of the system.
   std::vector<SignPlan> changes;  // After each measure, from its bar line.
   std::vector<Barline> bars;      // At the end of each measure.
-  /// Where the system opens with the start of a repeat.
-  std::optional<double> repeat;
 
   /// Where a time is, between columns if it has none of its own.
   double xOf(size_t measure, const Rational& at) const;
   /// Where the content of a measure starts, and its bar line.
   double startOf(size_t measure) const;
   double barOf(size_t measure) const;
+  /// Whether blank space stands before a measure.
+  bool isApart(size_t measure) const {
+    return measure > first && measure < last &&
+           changes[measure - first - 1].gap > 0;
+  }
+  /// Whether the staff opens with a measure: a system starts, or goes on after
+  /// blank space.
+  bool opens(size_t measure) const {
+    return measure == first || isApart(measure);
+  }
+  /// The signs before a measure that opens, from leftOf() it.
+  const SignPlan& openingOf(size_t measure) const {
+    return measure == first ? prefix : changes[measure - first - 1];
+  }
+  /// Where a measure begins: at the bar line before it, or after the space.
+  double leftOf(size_t measure) const;
   /// All columns of a measure, and its end.
   std::vector<Moment> momentsOf(size_t measure) const;
   bool has(size_t measure) const { return measure >= first && measure < last; }

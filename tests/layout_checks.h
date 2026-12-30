@@ -22,14 +22,18 @@ inline std::string faultOf(const Score& s, const ismel::Layout& l,
   for (const auto& i : l.texts) sum += i.x + i.y + i.width + i.size;
   if (!std::isfinite(sum)) return "a number that is not finite";
 
-  // Every measure once, one system under the other.
+  // Every measure once, one system under the other. Only space that is asked
+  // for stands between two.
+  const bool mayPart = s.toXml().find("<measure-distance") != std::string::npos;
   int measure = 0;
   for (size_t i = 0; i < l.systems.size(); ++i) {
     const auto& system = l.systems[i];
     double x = system.x;
     for (const auto& m : system.measures) {
       if (m.measure != measure) return "measures out of order";
-      if (std::abs(m.x - x) > 1e-6 || m.width <= 0) return "a measure's place";
+      if (m.x < x - 1e-6 || (!mayPart && m.x > x + 1e-6) || m.width <= 0) {
+        return "a measure's place";
+      }
       x = m.x + m.width;
       ++measure;
       if (m.moments.size() < 2 || std::abs(m.moments.back().x - x) > 1e-6) {

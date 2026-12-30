@@ -79,9 +79,8 @@ measures text through a callback.
 With `LayoutOptions::page` the systems go on pages. An endless layout (width 0)
 also says which clef and key to hold at its left edge.
 
-Some MusicXML marks are not drawn yet: `<non-arpeggiate>`, `<bracket>`, `<doit>`
-and the like, and the lyrics of grace notes. They are kept when the score is
-written back.
+Some MusicXML marks are not drawn yet: `<bracket>`, and the lyrics of grace
+notes. They are kept when the score is written back.
 
 `placeOf` and `timeAt` tell where a time of the score is and what time a point
 is at, for a cursor. These are times in the score as

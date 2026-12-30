@@ -308,9 +308,12 @@ bool stripSound(xml_node sound) {
   return !isBare(sound);
 }
 
-void stripSigns(xml_node measure, bool isLast) {
+/// `follows` where it comes after the measure that is before it in the file.
+void stripSigns(xml_node measure, bool follows, bool isLast) {
   // The breaks of the file are for another run of measures.
   for (auto print : kids(measure, "print")) {
+    // Space sets a measure apart from the one before it.
+    if (!follows) print.remove_child("measure-layout");
     print.remove_attribute("new-system");
     print.remove_attribute("new-page");
     if (isBare(print)) measure.remove_child(print);
@@ -822,7 +825,7 @@ std::optional<Unrolled> unroll(const Score& score) {
       const size_t m = order[k];
       xml_node measure = part.append_copy(measures[m]);
       out.push_back(measure);
-      stripSigns(measure, k + 1 == order.size());
+      stripSigns(measure, follows(k), k + 1 == order.size());
       const auto pass = static_cast<size_t>(std::max(timeOf(m, passes[k]), 1) - 1);
       if ((times[m] > 1 || pass > 0) && pass < labels.size() &&
           pickVerse(measure, labels[pass], labels[0]) && pass > 0) {

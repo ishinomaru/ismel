@@ -54,7 +54,8 @@ class Spacer {
     findTimes();
     afterBars_.push_back(0);
     for (size_t m = 1; m <= e.measures.size(); ++m) {
-      afterBars_.push_back(change(m, e.measures[m - 1].end).end);
+      const SignPlan signs = change(m, barAfter(m - 1, false), false);
+      afterBars_.push_back(signs.gap + signs.end);
     }
   }
 
@@ -79,17 +80,10 @@ class Spacer {
     }
     f.plan.measureColumns.push_back(columns.size());
 
-    if (startsSystem) {
-      f.plan.prefix = prefix(first);
-      if (opensRepeat(first)) {
-        double& end = f.plan.prefix.end;
-        f.plan.repeat = end;
-        end += barlineParts(Barline::repeatStart).width;
-      }
-    }
+    if (startsSystem) f.plan.prefix = opening(first);
     for (size_t m = first; m < last; ++m) {
       f.plan.bars.push_back(barAfter(m, startsSystem && m + 1 == last));
-      f.plan.changes.push_back(change(m + 1, f.plan.bars.back()));
+      f.plan.changes.push_back(change(m + 1, f.plan.bars.back(), m + 1 == last));
     }
     const double start = startsSystem ? f.plan.prefix.end : afterBar(first);
     f.rods.push_back({0, 1, start + kStartGap});
@@ -125,6 +119,13 @@ class Spacer {
     return frame(m, nextOf(m), false).solve(1) - afterBar(m);
   }
 
+  /// How much more a measure takes that is not the first of its system, for the
+  /// blank space before it.
+  double gapWidth(size_t m) const {
+    if (gapOf(m) <= 0) return 0;
+    return afterBar(m) - change(m, barAfter(m - 1, true), true).end;
+  }
+
   /// The next measure, past the long rest that [m] may start.
   size_t nextOf(size_t m) const {
     return m + static_cast<size_t>(std::max(1, e_.measures[m].run));
@@ -141,6 +142,12 @@ class Spacer {
     std::vector<double> springs;  // After each.
     Rational end;  // Of the measure, which may be past its last chord's.
   };
+
+  /// The blank space before a measure that is not the first.
+  double gapOf(size_t m) const {
+    if (m >= e_.measures.size() || e_.measures[m - 1].goesOn) return 0;
+    return e_.measures[m].gapBefore;
+  }
 
   int keyAt(size_t staff, size_t m) const {
     return m < e_.measures.size() ? e_.keys[staff][m] : 0;
@@ -174,10 +181,26 @@ class Spacer {
     return plan;
   }
 
-  /// The signs of a change after the bar line before measure `m`.
-  SignPlan change(size_t m, Barline line) const {
+  /// All that stands where the staff opens with a measure.
+  SignPlan opening(size_t m) const {
+    SignPlan plan = prefix(m);
+    if (opensRepeat(m)) {
+      plan.repeat = plan.end;
+      plan.end += barlineParts(Barline::repeatStart).width;
+    }
+    return plan;
+  }
+
+  /// The signs of a change after the bar line before measure `m`, or all where
+  /// blank space comes first, but at the end of a system.
+  SignPlan change(size_t m, Barline line, bool endsSystem) const {
     const double bar = barlineParts(line).width;
     if (m >= e_.measures.size()) return {bar, bar, bar};
+    if (const double gap = gapOf(m); gap > 0 && !endsSystem) {
+      SignPlan plan = opening(m);
+      plan.gap = bar + gap;
+      return plan;
+    }
     SignPlan plan = signs(bar + kSignGap, false, m);
     if (plan.end == plan.key) plan.end = bar;
     return plan;
@@ -185,10 +208,11 @@ class Spacer {
 
   double afterBar(size_t m) const { return afterBars_[m]; }
 
-  /// At the end of a system the start of a repeat is left to the next one.
+  /// At the end of a system, or before blank space, the start of a repeat is
+  /// left to what comes next.
   Barline barAfter(size_t m, bool endsSystem) const {
     const MeasureInfo& info = e_.measures[m];
-    return endsSystem ? info.endAlone : info.end;
+    return endsSystem || gapOf(m + 1) > 0 ? info.endAlone : info.end;
   }
 
   bool opensRepeat(size_t m) const {
@@ -311,6 +335,7 @@ class Spacer {
              (clef->measure == m ||
               (clef->measure == m + 1 && clef->at.isZero()));
            ++clef) {
+        if (clef->measure > m && f.plan.isApart(m + 1)) continue;
         left += clefWidth(*clef);
       }
       place(i, left, 0);
@@ -451,6 +476,11 @@ double SystemPlan::barOf(size_t measure) const {
   return columns[measureColumns[measure - first + 1] - 1].x;
 }
 
+double SystemPlan::leftOf(size_t measure) const {
+  if (measure == first) return 0;
+  return barOf(measure - 1) + changes[measure - first - 1].gap;
+}
+
 std::vector<Moment> SystemPlan::momentsOf(size_t measure) const {
   const size_t m = measure - first;
   std::vector<Moment> out;
@@ -503,9 +533,10 @@ std::vector<SystemPlan> planSystems(const Engraving& e, bool fileBreaks,
     std::vector<size_t> ends{spacer.nextOf(first)};
     size_t last = ends[0];
     // A little tighter than natural is still fine.
-    while (last < count && width + widths[last] <= space * 1.05 &&
+    while (last < count &&
+           width + widths[last] + spacer.gapWidth(last) <= space * 1.05 &&
            !(fileBreaks && e.measures[last].breaksBefore && mayBreak[last])) {
-      width += widths[last];
+      width += widths[last] + spacer.gapWidth(last);
       last = spacer.nextOf(last);
       ends.push_back(last);
     }

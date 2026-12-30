@@ -434,11 +434,11 @@ class Drawer {
 
   // ---- The clefs and keys that hold -----------------------------------------
 
-  /// A clef or key as written, from the start of the staff lines.
+  /// A clef or key as written, or both, from the start of the staff lines.
   struct Written {
     double from, to;
     const ClefSign* clef;
-    int key;
+    std::optional<int> key;
   };
 
   void holdSigns() {
@@ -451,11 +451,8 @@ class Drawer {
       const ClefSign* clef = nullptr;
       int key = 0;
       for (const Written& w : list) {
-        if (w.clef) {
-          clef = w.clef;
-        } else {
-          key = w.key;
-        }
+        if (w.clef) clef = w.clef;
+        if (w.key) key = *w.key;
         if (!clef) continue;
         HeldSigns held{static_cast<int>(i), system.x + w.from, system.x + w.to, 0,
                        out_.heldGlyphs.size()};
@@ -479,7 +476,8 @@ class Drawer {
     }
   }
 
-  void write(int staff, double from, double to, const ClefSign* clef, int key) {
+  void write(int staff, double from, double to, const ClefSign* clef,
+             std::optional<int> key) {
     if (width_ > 0 || e_.staves[static_cast<size_t>(staff)].isTab) return;
     written_[static_cast<size_t>(staff)].push_back({from, to, clef, key});
   }
@@ -779,7 +777,7 @@ class Drawer {
       for (size_t m = plan.first + 1; m < plan.last; ++m) {
         // But for those within a long rest.
         if (e_.measures[m].run > 0 && !e_.measures[m].startsRun) continue;
-        drawMeasureNumber(s.canvases[0], m, plan.barOf(m - 1));
+        drawMeasureNumber(s.canvases[0], m, plan.leftOf(m));
       }
     }
     drawDirections(s, plan, items);
@@ -884,14 +882,12 @@ class Drawer {
       box.staves.push_back(
           {e_.staves[i].part, e_.staves[i].number, at, e_.staves[i].height});
     }
-    double left = 0;
     for (size_t m = plan.first; m < plan.last; ++m) {
-      const double right = plan.barOf(m);
+      const double left = plan.leftOf(m), right = plan.barOf(m);
       auto moments = plan.momentsOf(m);
       for (Moment& moment : moments) moment.x += x;
       box.measures.push_back(
           {static_cast<int>(m), x + left, right - left, std::move(moments)});
-      left = right;
     }
 
     joinStaves(s, plan, x, y);
@@ -928,17 +924,22 @@ class Drawer {
         drawBarline(out_, plan.bars[m - plan.first], x + plan.barOf(m),
                     bottom(i), top(i + 1), false);
       }
-      if (plan.repeat) {
-        drawBarline(out_, Barline::repeatStart, x + *plan.repeat, bottom(i),
-                    top(i + 1), false);
+      for (size_t m = plan.first; m < plan.last; ++m) {
+        if (const auto& repeat = plan.openingOf(m).repeat) {
+          drawBarline(out_, Barline::repeatStart, x + plan.leftOf(m) + *repeat,
+                      bottom(i), top(i + 1), false);
+        }
       }
     }
 
     const size_t last = e_.staves.size() - 1;
     if (last > 0) {
-      out_.lines.push_back({x + thinBarlineThickness / 2, top(0),
-                            x + thinBarlineThickness / 2, bottom(last),
-                            thinBarlineThickness, 0, kNoNote});
+      for (size_t m = plan.first; m < plan.last; ++m) {
+        if (!plan.opens(m)) continue;
+        const double at = x + plan.leftOf(m) + thinBarlineThickness / 2;
+        out_.lines.push_back(
+            {at, top(0), at, bottom(last), thinBarlineThickness, 0, kNoNote});
+      }
     }
     // Brackets are around runs of parts with a staff each.
     const auto& parts = e_.parts;
@@ -1018,33 +1019,33 @@ class Drawer {
   void drawStaff(Canvas& c, const SystemPlan& plan, int staff) {
     const int top = topLine(staff), bottom = bottomLine(staff);
     if (!e_.staves[staff].isTab) {
+      const auto blanks = blanksOf(plan);
       for (int step = top; step <= bottom; step += 2) {
-        line(c, 0, step * 0.5, plan.end, step * 0.5, staffLineThickness);
+        staffLine(c, step * 0.5, plan.end, blanks);
       }
     }
 
     const auto& clefs = e_.clefs[staff];
-    const ClefSign& clef = e_.clefAt(staff, plan.first, Rational(0));
-    if (clef.glyph) {
-      glyph(c, *clef.glyph, kSignMargin, clef.y);
-    }
-    const int key = e_.keys[staff][plan.first];
-    drawKey(c, clef, 0, key, plan.prefix.key);
-    const double headEnd = plan.prefix.key + (key ? keySigns(0, key).width() : 0);
-    write(staff, 0, headEnd, nullptr, key);
-    write(staff, 0, headEnd, &clef, 0);
     const auto& times = e_.times[staff];
-    if (plan.first == 0 ||
-        !sameTime(times[plan.first - 1], times[plan.first])) {
-      drawTime(c, times[plan.first], plan.prefix.time,
-               e_.staves[staff].height / 2);
-    }
-
     const double middle = e_.staves[staff].height / 2;
     const double barFrom = barTop(staff) * 0.5, barTo = barBottom(staff) * 0.5;
-    if (plan.repeat) {
-      drawBarline(c.items, Barline::repeatStart, *plan.repeat, barFrom, barTo,
-                  true);
+    for (size_t m = plan.first; m < plan.last; ++m) {
+      if (!plan.opens(m)) continue;
+      const SignPlan& signs = plan.openingOf(m);
+      const double left = plan.leftOf(m);
+      const ClefSign& clef = e_.clefAt(staff, m, Rational(0));
+      if (clef.glyph) glyph(c, *clef.glyph, left + kSignMargin, clef.y);
+      const int key = e_.keys[staff][m];
+      drawKey(c, clef, 0, key, left + signs.key);
+      write(staff, left,
+            left + signs.key + (key ? keySigns(0, key).width() : 0), &clef, key);
+      if (m == 0 || !sameTime(times[m - 1], times[m])) {
+        drawTime(c, times[m], left + signs.time, middle);
+      }
+      if (signs.repeat) {
+        drawBarline(c.items, Barline::repeatStart, left + *signs.repeat, barFrom,
+                    barTo, true);
+      }
     }
 
     for (const ClefChange& change : clefs) {
@@ -1052,7 +1053,8 @@ class Drawer {
       const double width = change.clef.glyph->advance * kClefChange + kClefChangeGap;
       double at;
       if (change.at.isZero()) {
-        if (change.measure <= plan.first || change.measure > plan.last) {
+        if (change.measure <= plan.first || change.measure > plan.last ||
+            plan.isApart(change.measure)) {
           continue;
         }
         at = plan.barOf(change.measure - 1) - width;
@@ -1063,14 +1065,14 @@ class Drawer {
         at = beforeColumn(plan, staff, change) - width;
       }
       glyph(c, *change.clef.glyph, at, change.clef.y, kClefChange);
-      write(staff, at, at + width, &change.clef, 0);
+      write(staff, at, at + width, &change.clef, std::nullopt);
     }
 
     for (size_t m = plan.first; m < plan.last; ++m) {
       const Barline bar = plan.bars[m - plan.first];
       const double at = plan.barOf(m);
       drawBarline(c.items, bar, at, barFrom, barTo, true);
-      if (m + 1 >= e_.measures.size()) continue;
+      if (m + 1 >= e_.measures.size() || plan.isApart(m + 1)) continue;
       const SignPlan& signs = plan.changes[m - plan.first];
       const int from = e_.keys[staff][m], to = e_.keys[staff][m + 1];
       if (from != to) {
@@ -1085,9 +1087,34 @@ class Drawer {
     }
   }
 
+  /// From where to where, in order of the first.
+  using Gaps = std::vector<std::pair<double, double>>;
+
+  /// A line of a staff, but for the gaps.
+  static void staffLine(Canvas& c, double y, double end, const Gaps& gaps) {
+    double x = 0;
+    for (const auto& [left, right] : gaps) {
+      if (left > x) line(c, x, y, left, y, staffLineThickness);
+      x = std::max(x, right);
+    }
+    if (x < end) line(c, x, y, end, y, staffLineThickness);
+  }
+
+  /// The blank spaces between the measures of a system.
+  static Gaps blanksOf(const SystemPlan& plan) {
+    Gaps gaps;
+    for (size_t m = plan.first + 1; m < plan.last; ++m) {
+      if (!plan.isApart(m)) continue;
+      const Barline bar = plan.bars[m - 1 - plan.first];
+      gaps.push_back(
+          {plan.barOf(m - 1) + barlineParts(bar).width, plan.leftOf(m)});
+    }
+    return gaps;
+  }
+
   /// The lines of a tablature, which leave its frets free.
   void drawStrings(Canvas& c, const SystemPlan& plan, int staff) {
-    std::map<int, std::vector<std::pair<double, double>>> frets;
+    std::map<int, Gaps> frets;
     for (size_t m = plan.first; m < plan.last; ++m) {
       for (const int i : e_.chordsOn[staff][m]) {
         const Chord& chord = e_.chords[i];
@@ -1098,16 +1125,12 @@ class Drawer {
         }
       }
     }
+    const Gaps blanks = blanksOf(plan);
     for (int step = 0; step <= bottomLine(staff); step += kStringSteps) {
-      const double y = step * 0.5;
-      auto& gaps = frets[step];
+      Gaps& gaps = frets[step];
+      gaps.insert(gaps.end(), blanks.begin(), blanks.end());
       std::sort(gaps.begin(), gaps.end());
-      double x = 0;
-      for (const auto& [left, right] : gaps) {
-        if (left > x) line(c, x, y, left, y, staffLineThickness);
-        x = std::max(x, right);
-      }
-      if (x < plan.end) line(c, x, y, plan.end, y, staffLineThickness);
+      staffLine(c, step * 0.5, plan.end, gaps);
     }
   }
 
@@ -1572,7 +1595,8 @@ class Drawer {
       drawHeads(canvas, c);
       drawRinging(canvas, c, plan);
     }
-    if (c.arpeggio) drawArpeggio(canvas, c);
+    if (c.arpeggio || c.hasBracket) drawArpeggio(canvas, c);
+    drawSlides(canvas, c);
     if (c.hasStem && !c.stemLater) drawStem(canvas, c);
     drawStemlessTremolo(canvas, c);
     for (const Head& h : c.heads) drawBends(canvas, c, h);
@@ -1880,8 +1904,29 @@ class Drawer {
   }
 
   static void drawArpeggio(Canvas& canvas, const Chord& c) {
+    const double at = c.x - c.left;
+    if (!c.arpeggio) {
+      // Around the notes that say so, or all when only one does.
+      int first = c.bottom(), last = c.top();
+      for (const Head& h : c.heads) {
+        if (!h.isBracketed) continue;
+        first = std::min(first, h.step);
+        last = std::max(last, h.step);
+      }
+      if (first >= last) {
+        first = c.top();
+        last = c.bottom();
+      }
+      const double x = at + 0.2, width = subBracketThickness;
+      const double top = first * 0.5 - 0.5, bottom = last * 0.5 + 0.5;
+      line(canvas, x, top, x, bottom, width, c.notes[0]);
+      for (const double y : {top + width / 2, bottom - width / 2}) {
+        line(canvas, x - width / 2, y, x + 0.5, y, width, c.notes[0]);
+      }
+      return;
+    }
     // The wiggle is drawn lying down in the font, so it is drawn here.
-    const double x = c.x - c.left + 0.4;
+    const double x = at + 0.4;
     const double top = c.top() * 0.5 - 0.5, bottom = c.bottom() * 0.5 + 0.5;
     const int waves = std::max(1, static_cast<int>(bottom - top + 0.5));
     const double height = (bottom - top) / waves;
@@ -1890,6 +1935,27 @@ class Drawer {
       canvas.items.curves.push_back({x, y, x + 0.7, y + height / 3, x - 0.7,
                                      y + height * 2 / 3, x, y + height, 0.12,
                                      0.18, c.notes[0]});
+    }
+  }
+
+  /// The slides into and out of a chord, level at its head.
+  static void drawSlides(Canvas& canvas, const Chord& c) {
+    const auto draw = [&](int side, double near, double far) {
+      const double y = (side > 0 ? c.top() : c.bottom()) * 0.5;
+      const double end = y - side * kSlideHeight;
+      canvas.items.curves.push_back({near, y, near + (far - near) * 0.6, y, far,
+                                     y + (end - y) * 0.4, far, end,
+                                     0.16, 0.16, c.notes[0]});
+      canvas.sky.add(std::min(near, far), std::max(near, far),
+                     std::min(y, end), std::max(y, end));
+    };
+    if (c.slideOut) {
+      const double x = c.x + c.slideOutAt;
+      draw(c.slideOut, x, x + kSlideWidth);
+    }
+    if (c.slideIn) {
+      const double x = c.x - c.slideInAt;
+      draw(c.slideIn, x + kSlideWidth, x);
     }
   }
 
@@ -2516,8 +2582,8 @@ class Drawer {
         case DirectionKind::dynamics: {
           // The bar line before them may go on below the staff.
           const double from =
-              d.measure == plan.first
-                  ? 0
+              plan.opens(d.measure)
+                  ? plan.leftOf(d.measure)
                   : plan.barOf(d.measure - 1) + 0.3 +
                         barlineParts(plan.bars[d.measure - 1 - plan.first])
                             .width;
@@ -2539,7 +2605,7 @@ class Drawer {
         case DirectionKind::harmony:
           chords[d.staff].push_back(
               {&d, plan.xOf(d.measure, d.at),
-               d.measure == plan.first ? 0 : plan.barOf(d.measure - 1)});
+               plan.leftOf(d.measure)});
           break;
         case DirectionKind::words: words.push_back(&d); break;
         case DirectionKind::tempo: tempos.push_back(&d); break;
@@ -2813,9 +2879,9 @@ class Drawer {
   void drawEnding(Canvas& c, const SystemPlan& plan, const Ending& e) {
     const bool starts = e.from >= plan.first;
     const bool ends = e.to < plan.last;
-    const double x1 = !starts               ? entry(plan)
-                      : e.from == plan.first ? plan.startOf(e.from) - kStartGap
-                                             : plan.barOf(e.from - 1) + 0.2;
+    const double x1 = !starts              ? entry(plan)
+                      : plan.opens(e.from) ? plan.startOf(e.from) - kStartGap
+                                           : plan.barOf(e.from - 1) + 0.2;
     const double x2 = (ends ? plan.barOf(e.to) : plan.end) - 0.1;
     const double size = 2;
     const double y = c.sky.top(x1, x2) - 2.2;

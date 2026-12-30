@@ -55,6 +55,7 @@ struct Head {
   double accidentalX = 0;
   bool shown = true;      // Of a notation. A hidden one keeps its room.
   bool letsRing = false;  // With a tie to nothing.
+  bool isBracketed = false;
 };
 
 /// An articulation mark, by which side of the note it is on.
@@ -134,6 +135,12 @@ struct Chord {
   std::vector<Sign> signs;
   const Glyph* breath = nullptr;
   bool arpeggio = false;
+  /// Some heads are in a bracket, as they are not to be rolled.
+  bool hasBracket = false;
+  /// Slides from or to no certain pitch: into the first head (1, a plop) or
+  /// the last (-1, a scoop), and out of the first (1, a doit) or the last (-1,
+  /// a fall).
+  int slideIn = 0, slideOut = 0;
   std::vector<Syllable> lyrics;
 
   double shift = 0;  // Of `x` from its column.
@@ -141,6 +148,9 @@ struct Chord {
   double left = 0, right = 0;
   /// The same from its column, with its graces.
   double before = 0, after = 0;
+  /// How far before `x` the slide into it begins, and how far after it the
+  /// slide out does.
+  double slideInAt = 0, slideOutAt = 0;
 
   // Set when the system is drawn.
   double x = 0;
@@ -323,6 +333,8 @@ struct MeasureInfo {
   Barline endAlone = Barline::single;
   bool breaksBefore = false;
   bool turnsBefore = false;  // To a new page.
+  /// Blank space the file asks for before it, within a system.
+  double gapBefore = 0;
   std::string number;
   Rational length;
   /// Of measures drawn as one long rest: how many there are, in all of them,
@@ -383,6 +395,9 @@ Engraving engrave(const Score::Impl& score, const LayoutOptions& options,
 
 /// The room there is at least for a tie to nothing.
 constexpr double kRing = 1;
+/// How far a slide from or to no certain pitch goes, across and up or down,
+/// and the space between it and what it is beside.
+constexpr double kSlideWidth = 1.2, kSlideHeight = 1.6, kSlideGap = 0.25;
 
 double lyricScaleOf(const LayoutOptions& options);
 

@@ -647,7 +647,10 @@ class Reader {
     for (const Ending& e : out_.endings) starts[e.from] = starts[e.to + 1] = 1;
     for (size_t m = 0; m < count; ++m) {
       if (out_.measures[m].end != Barline::single) starts[m + 1] = 1;
-      if (options_.fileBreaks && out_.measures[m].breaksBefore) starts[m] = 1;
+      if ((options_.fileBreaks && out_.measures[m].breaksBefore) ||
+          out_.measures[m].gapBefore > 0) {
+        starts[m] = 1;
+      }
     }
     for (size_t m = 0; m < count;) {
       size_t end = m + 1;
@@ -1244,6 +1247,9 @@ class Reader {
       for (const auto t : notations.children("tied")) {
         if (typeOf(t) == std::string_view("let-ring")) h.letsRing = true;
       }
+      if (notations.child("non-arpeggiate")) {
+        h.isBracketed = c.hasBracket = true;
+      }
     }
     const auto at = std::upper_bound(
         c.heads.begin(), c.heads.end(), h,
@@ -1471,6 +1477,10 @@ class Reader {
       c.breath = &glyphs::caesura;
     } else if (name == "arpeggiate") {
       c.arpeggio = true;
+    } else if (name == "plop" || name == "scoop") {
+      if (!c.isGrace) c.slideIn = name == "plop" ? 1 : -1;
+    } else if (name == "doit" || name == "falloff") {
+      c.slideOut = name == "doit" ? 1 : -1;
     } else if (const Glyph* o = ornamentSign(name)) {
       if (sign(Sign::ornament, {o})) {
         c.signs.back().late = name.substr(0, 7) == "delayed";
@@ -1925,6 +1935,7 @@ class Reader {
       c.right = std::max(
           c.right, c.headWidth() + glyphs::flag8thUp.right * c.scale);
     }
+    placeSlideOut(c, right + dotsWidth(c));
     if (letsRing) c.right += kRing;
     c.left = -left;
   }
@@ -1953,6 +1964,15 @@ class Reader {
     if (c.hasStem && c.beamGroup < 0) {
       c.right = std::max(c.right, middle + glyphs::flag8thUp.right * c.scale);
     }
+    placeSlideOut(c, right);
+  }
+
+  /// `right` is where the heads end, with their dots.
+  static void placeSlideOut(Chord& c, double right) {
+    if (!c.slideOut) return;
+    // A doit goes up beside the flag.
+    c.slideOutAt = (c.slideOut > 0 ? c.right : right) + kSlideGap;
+    c.right = std::max(c.right, c.slideOutAt + kSlideWidth);
   }
 
   static double dotsWidth(const Chord& c) {
@@ -1960,7 +1980,8 @@ class Reader {
   }
 
   /// Puts what stands before the chords at each time: their accidentals, then
-  /// the arpeggios, in one line. Leaves in `before` where graces may start.
+  /// the slides into them and the arpeggios, each in one line. Leaves in
+  /// `before` where graces may start.
   void placeSigns(const std::vector<int>& column) {
     for (size_t i = 0, end = 0; i < column.size(); i = end) {
       const Rational& onset = out_.chords[column[i]].onset;
@@ -1973,16 +1994,21 @@ class Reader {
       }
       placeAccidentals(heads);
       double edge = 0;
-      bool arpeggio = false;
+      bool arpeggio = false, slide = false;
       for (size_t k = i; k < end; ++k) {
         const Chord& c = out_.chords[column[k]];
         edge = std::max(edge, c.left - c.shift);
-        arpeggio = arpeggio || c.arpeggio;
+        arpeggio = arpeggio || c.arpeggio || c.hasBracket;
+        slide = slide || c.slideIn;
       }
+      if (slide) edge += kSlideWidth + kSlideGap;
+      const double slideAt = edge;
       if (arpeggio) edge += 1.1;
       for (size_t k = i; k < end; ++k) {
         Chord& c = out_.chords[column[k]];
-        if (c.arpeggio) c.left = edge + c.shift;
+        c.slideInAt = slideAt + c.shift;
+        if (c.slideIn) c.left = c.slideInAt;
+        if (c.arpeggio || c.hasBracket) c.left = edge + c.shift;
         c.before = edge;
       }
     }
@@ -2105,6 +2131,31 @@ class Reader {
             std::max(down.shift, up.headWidth() + (gap == 1 ? 0 : 0.2));
       }
     }
+    for (size_t i = 0; i < column.size(); ++i) {
+      Chord& c = out_.chords[column[i]];
+      // On a tablature the other one is past the slide already.
+      if (!c.slideOut || c.onTab) continue;
+      for (size_t j = i > 16 ? i - 16 : 0; j < column.size() && j <= i + 16; ++j) {
+        const Chord& other = out_.chords[column[j]];
+        if (other.onset == c.onset && other.shift > c.shift) slidePast(c, other);
+      }
+    }
+  }
+
+  /// Moves the slide out of a chord past the heads of one put to its right.
+  static void slidePast(Chord& c, const Chord& shifted) {
+    const int from = c.slideOut > 0 ? c.top() : c.bottom();
+    const int to = from - c.slideOut * static_cast<int>(kSlideHeight * 2);
+    const auto [top, bottom] = std::minmax(from, to);
+    for (const Head& h : shifted.heads) {
+      if (h.step < top - 1 || h.step > bottom + 1) continue;
+      const double at = shifted.shift - c.shift + shifted.headWidth() +
+                        dotsWidth(shifted) + kSlideGap;
+      const double more = std::max(at - c.slideOutAt, 0.0);
+      c.slideOutAt += more;
+      c.right += more;
+      return;
+    }
   }
 
   /// Whether two chords have different frets on one string.
@@ -2188,6 +2239,12 @@ class Reader {
         }
       } else if (name == "print") {
         MeasureInfo& m = out_.measures[o.measure];
+        const auto tenths = parseDecimal(trimmedText(
+            o.element.child("measure-layout").child("measure-distance")));
+        if (tenths) {
+          m.gapBefore = std::max(
+              m.gapBefore, std::clamp(tenths->toDouble() / 10, 0.0, 100.0));
+        }
         if (attributeOf(o.element, "new-page") == "yes") m.turnsBefore = true;
         if (attributeOf(o.element, "new-system") == "yes" || m.turnsBefore) {
           m.breaksBefore = true;

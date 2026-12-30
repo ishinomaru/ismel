@@ -26,6 +26,9 @@ version may change the API.
 - `ScoreView` draws signs and texts in one call, from an image that has each once. `ScorePainter.pixelRatio` does so for a painter of one's own.
 - A `Score` takes half the memory.
 - `ismel_glyph_box`.
+- Drawn: the blank space of `<measure-distance>` within a system, with the clef
+  and key once more after it, `<non-arpeggiate>`, and `<falloff>`, `<doit>`,
+  `<plop>` and `<scoop>`. The measures of a system may so stand apart.
 
 ## 0.1.0
 

@@ -127,6 +127,17 @@ void signs() {
   CHECK_EQ(u.score.parts()[0].measures[2].number, "1");
   CHECK_EQ(count(u.score, "<repeat"), 0);
   CHECK_EQ(count(u.score, "<print"), 0);
+  // Space stays before what still comes after the same measure.
+  const std::string space =
+      "<print new-system=\"yes\"><measure-layout><measure-distance>80"
+      "</measure-distance></measure-layout></print>";
+  const auto apart = out({half("C4"), space + kForward + half("D4") + kBackward,
+                          space + half("E4")});
+  CHECK(apart.measures == (std::vector<size_t>{0, 1, 1, 2}));
+  for (const size_t m : {1, 2, 3}) {
+    CHECK_EQ(count(measureOf(apart, m), "<measure-distance>"), m == 2 ? 0 : 1);
+  }
+  CHECK_EQ(count(apart.score, "new-system"), 0);
   // A tempo with a jump stays where it is.
   const auto at = out({half("C4") + direction("<words>D.C.</words>",
                                               "<offset>-2</offset>"

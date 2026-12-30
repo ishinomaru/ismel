@@ -936,6 +936,7 @@ class HeldPainter extends CustomPainter {
 
   final List<({double y, double width})> _staffLines;
 
+  /// Those from the left edge on: they may break off for blank space.
   static List<({double y, double width})> _staffLinesOf(ScoreLayout layout) {
     if (layout.held.ints.isEmpty) return const [];
     final staves = layout.systemStaves(0);
@@ -944,7 +945,7 @@ class HeldPainter extends CustomPainter {
       for (var i = 0; i < f.length; i += ScoreLayout.lineFields)
         if (f[i + 2] == f[i + 4] &&
             (f[i + 1] - staves.left).abs() < 0.01 &&
-            (f[i + 3] - staves.right).abs() < 0.01)
+            f[i + 3] - f[i + 1] > 1)
           (y: f[i + 2], width: f[i + 5]),
     ];
   }

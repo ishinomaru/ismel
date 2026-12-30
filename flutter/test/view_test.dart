@@ -2006,6 +2006,33 @@ void main() {
     expect(HeldPainter.heldAt(column, 20).items, isEmpty);
   });
 
+  test('holds the signs on a staff that breaks off', () {
+    final xml = _changing(-7, 0, -5, 2);
+    for (final score in [
+      xml,
+      xml.replaceAll(
+        '<measure number="6">',
+        '<measure number="6"><print><measure-layout><measure-distance>80'
+            '</measure-distance></measure-layout></print>',
+      ),
+    ]) {
+      final layout = ScoreLayout(
+        Score.parse(utf8.encode(score)),
+        measureText: texts.measure,
+      );
+      final painter = HeldPainter(
+        layout: layout,
+        texts: texts,
+        space: 10,
+        leftEdge: () => 30,
+      );
+      expect(
+        (Canvas canvas) => painter.paint(canvas, const Size(400, 400)),
+        paintsExactlyCountTimes(#drawLine, 10),
+      );
+    }
+  });
+
   test('paints the layers over the signs it holds', () {
     final order = <String>[];
     final painter = HeldPainter(

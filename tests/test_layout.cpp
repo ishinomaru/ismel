@@ -1213,6 +1213,291 @@ void spreadChord() {
   }));
 }
 
+/// A curve of a chord's, or none.
+const CurveItem* curveOf(const Layout& l, NoteId id) {
+  for (const CurveItem& c : l.curves) {
+    if (c.note == id) return &c;
+  }
+  return nullptr;
+}
+
+void slidesOfOneNote() {
+  const auto with = [](N n, const std::string& marks) {
+    n.notations += "<articulations>" + marks + "</articulations>";
+    return n;
+  };
+  const N e = note("E4", "2");
+  struct Case {
+    const char* mark;
+    bool isAfter, goesUp;  // On the page, from the head.
+  };
+  for (const Case& x : {Case{"falloff", true, false}, Case{"doit", true, true},
+                        Case{"plop", false, true}, Case{"scoop", false, false}}) {
+    const std::string mark = std::string("<") + x.mark + "/>";
+    N sharp = with(note("F#4", "2"), mark);
+    sharp.afterType = "<accidental>sharp</accidental>";
+    const Score s =
+        score({e + sharp + chordNote(note("C5", "2")) + e});
+    const auto l = layOut(s, plain());
+    CHECK_EQ(faultOf(s, l, plain()), "");
+    CHECK_EQ(l.curves.size(), 1u);
+    const CurveItem* c = curveOf(l, 1);
+    CHECK(c);
+    if (!c) continue;
+    // From the head at that side of the chord.
+    const NoteBox& box = boxOf(l, x.goesUp ? 2 : 1);
+    CHECK(std::abs(c->y1 - (box.y + box.height / 2)) < 0.01);
+    CHECK_EQ(c->y4 < c->y1, x.goesUp);
+    if (x.isAfter) {
+      CHECK(c->x1 > box.x + box.width && c->x4 > c->x1);
+      CHECK(c->x4 < boxOf(l, 3).x);
+    } else {
+      CHECK(c->x1 < glyphsOf(l, glyphs::accidentalSharp)[0].x && c->x4 < c->x1);
+      CHECK(c->x4 > boxOf(l, 0).x + boxOf(l, 0).width);
+    }
+  }
+  // Past the dots, and a doit past the flag.
+  const auto dotted = [&](const std::string& mark) {
+    N n = with(note("A4", "3", "quarter"), mark);
+    n.afterType = "<dot/>";
+    return layOut(score({n + note("A4", "1", "eighth")}), plain());
+  };
+  const auto l = dotted("<falloff/>");
+  const auto dots = glyphsOf(l, glyphs::augmentationDot);
+  CHECK(dots.size() == 1 && curveOf(l, 0) &&
+        curveOf(l, 0)->x1 > dots[0].x + glyphs::augmentationDot.right);
+  const auto flagged = layOut(
+      score({with(note("F4", "1", "eighth"), "<doit/>") + e}), plain());
+  const auto flags = glyphsOf(flagged, glyphs::flag8thUp);
+  CHECK(flags.size() == 1 && curveOf(flagged, 0) &&
+        curveOf(flagged, 0)->x1 > flags[0].x + glyphs::flag8thUp.right);
+  // Just past the head of another voice that is put beside it.
+  const auto beside = [&](N first, const std::string& others) {
+    const auto v = layOut(score({inVoice(first, "1") + others}), plain());
+    const NoteBox& box = boxOf(v, 1);
+    CHECK(box.x > boxOf(v, 0).x + 1);
+    double at = 1e9;
+    for (const CurveItem& c : v.curves) at = std::min(at, c.x1);
+    CHECK(at > box.x + box.width && at < box.x + box.width + 0.5);
+    return v;
+  };
+  const auto below = [](const std::string& what, const std::string& voice) {
+    return backup("1") + inVoice(note(what, "1", "eighth"), voice);
+  };
+  const N c5 = note("C5", "1", "eighth");
+  beside(with(c5, "<falloff/>"), below("B4", "2"));
+  beside(with(c5, "<doit/>"), below("B4", "2"));
+  // Though it is a third that put it there.
+  beside(with(c5, "<falloff/>"), below("G4", "2") + below("E4", "3"));
+  // What rings goes on after it.
+  N ringing = with(c5, "<falloff/>");
+  ringing.notations += "<tied type=\"let-ring\"/>";
+  const auto rings = beside(ringing, below("B4", "2"));
+  CHECK_EQ(rings.curves.size(), 2u);
+  if (rings.curves.size() == 2) {
+    const auto& [a, b] = std::pair(rings.curves[0], rings.curves[1]);
+    CHECK(std::min(a.x4, b.x4) <= std::max(a.x1, b.x1) + 0.01);
+  }
+  // On one string the other voice goes past the slide.
+  Options tab;
+  tab.attributes = clef("TAB", 5);
+  N falling = with(fretted("E4", "1", "eighth", onString(2, 5)), "<falloff/>");
+  falling.afterType = "<stem>up</stem>";
+  N other = fretted("D4", "1", "eighth", onString(2, 3));
+  other.afterType = "<stem>down</stem>";
+  const auto t = layOut(score({inVoice(falling, "1") + backup("1") +
+                               inVoice(other, "2")}, tab),
+                        plain());
+  CHECK(curveOf(t, 0) && curveOf(t, 0)->x4 < boxOf(t, 1).x);
+  // Out of a grace note, but none into it.
+  const auto grace = [&](const std::string& mark) {
+    return layOut(score({with(note("A4", "", "eighth"), mark) + e}), plain());
+  };
+  CHECK(curveOf(grace("<falloff/>"), 0));
+  CHECK(!curveOf(grace("<scoop/>"), 0));
+}
+
+void chordBrackets() {
+  const std::string mark = "<non-arpeggiate type=\"bottom\"/>";
+  const auto chord = [&](const std::string& c, const std::string& e,
+                         const std::string& g) {
+    N a = note("C4", "2"), b = chordNote(note("Eb4", "2")),
+      d = chordNote(note("G4", "2"));
+    a.notations = c;
+    b.notations = e;
+    b.afterType = "<accidental>flat</accidental>";
+    d.notations = g;
+    return score({note("C5", "2") + a + b + d});
+  };
+  const auto upright = [&](const Score& s) {
+    const auto l = layOut(s, plain());
+    CHECK_EQ(faultOf(s, l, plain()), "");
+    std::vector<LineItem> out;
+    const double flat = glyphsOf(l, glyphs::accidentalFlat)[0].x;
+    const NoteBox& before = boxOf(l, 0);
+    for (const LineItem& i : l.lines) {
+      if (i.note == 1 && i.x1 == i.x2 && i.x1 < flat &&
+          i.x1 > before.x + before.width) {
+        out.push_back(i);
+      }
+    }
+    return out;
+  };
+  // Over the notes that say so, or all.
+  const auto two = upright(chord(mark, mark, ""));
+  const auto all = upright(chord(mark, "", mark));
+  const auto one = upright(chord(mark, "", ""));
+  CHECK(two.size() == 1 && all.size() == 1 && one.size() == 1);
+  if (two.size() == 1 && all.size() == 1 && one.size() == 1) {
+    CHECK_EQ(two[0].y2 - two[0].y1, 2);
+    CHECK_EQ(all[0].y2 - all[0].y1, 3);
+    CHECK_EQ(one[0].y2 - one[0].y1, 3);
+  }
+  CHECK_EQ(upright(chord("", "", "")).size(), 0u);
+  // On a tablature a note may have no string of its own.
+  Options tab;
+  tab.attributes = clef("TAB", 5);
+  const auto t = layOut(
+      score({marked("E3", mark) + chordNote(marked("G3", "")) +
+             chordNote(marked("B4", mark + onString(1, 7)))}, tab),
+      plain());
+  const auto middleOf = [&](NoteId id) {
+    return boxOf(t, id).y + boxOf(t, id).height / 2;
+  };
+  CHECK(middleOf(0) > middleOf(2) + 2);
+  CHECK(std::any_of(t.lines.begin(), t.lines.end(), [&](const LineItem& i) {
+    return i.note == 0 && i.x1 == i.x2 && i.x1 < boxOf(t, 0).x &&
+           i.y1 < middleOf(2) && i.y2 > middleOf(0);
+  }));
+  // Rolled after all.
+  CHECK_EQ(upright(chord(mark + "<arpeggiate/>", "", "")).size(), 0u);
+}
+
+void gaps() {
+  const std::string gap =
+      "<print><measure-layout><measure-distance>80</measure-distance>"
+      "</measure-layout></print>";
+  const auto with = [&](const std::string& third, const std::string& space) {
+    std::vector<std::vector<std::string>> parts(2, measures(5));
+    for (auto& p : parts) {
+      p[0] = "<attributes>" + key(2) + clef("G", 2) + "</attributes>" + p[0];
+      p[2] = space + third + p[2];
+    }
+    return scoreOfParts(parts);
+  };
+  const Score s = with("", gap);
+  const Layout l = layOut(s, plain(0)), whole = layOut(with("", ""), plain(0));
+  CHECK_EQ(faultOf(s, l, plain(0)), "");
+  const auto& at = l.systems[0].measures;
+  const double from = at[1].x + at[1].width, to = at[2].x;
+  CHECK(to - from > 8 && to - from < 8.5);
+  CHECK(std::abs(at[1].width - whole.systems[0].measures[1].width) < 1e-6);
+  // Nothing in it, but the clef and the key once more after it.
+  for (const LineItem& i : l.lines) {
+    CHECK(std::max(i.x1, i.x2) <= from + 0.5 || std::min(i.x1, i.x2) >= to - 0.01);
+  }
+  CHECK_EQ(glyphCount(whole, glyphs::gClef), 2);
+  const auto clefs = glyphsOf(l, glyphs::gClef);
+  CHECK_EQ(clefs.size(), 4u);
+  for (const GlyphItem& c : clefs) {
+    CHECK((c.x < at[0].moments[0].x ||
+           (c.x > to && c.x < at[2].moments[0].x)) &&
+          c.scale == 1);
+  }
+  CHECK_EQ(glyphCount(l, glyphs::accidentalSharp), 8);
+  CHECK_EQ(glyphCount(l, glyphs::timeSig4), 2);
+  // A line joins the staves at both beginnings.
+  const auto joins = [](const Layout& x, double left) {
+    const auto& staves = x.systems[0].staves;
+    return std::any_of(x.lines.begin(), x.lines.end(), [&](const LineItem& i) {
+      return i.x1 == i.x2 && i.x1 >= left && i.x1 < left + 0.2 &&
+             i.y1 <= staves[0].y + 0.01 && i.y2 >= staves[1].y + 3.99;
+    });
+  };
+  CHECK(joins(l, l.systems[0].x));
+  CHECK(joins(l, to));
+  // In the space is where the music goes on.
+  const ScoreTime there = l.timeAt((from + to) / 2, l.systems[0].y);
+  CHECK(there.measure == 2 && there.at == 0);
+  // The signs are held once more from there.
+  CHECK_EQ(l.held.size(), 4u);
+  CHECK(l.held[1].from >= to - 0.01 && l.held[1].from < to + 0.01);
+
+  // What changes there is told once, after it.
+  const std::string change = "<attributes>" + key(-3) +
+                             "<time><beats>3</beats><beat-type>4</beat-type>"
+                             "</time>" + clef("F", 4) + "</attributes>";
+  const Score changed = with(change, gap);
+  const Layout c = layOut(changed, plain(0));
+  CHECK_EQ(faultOf(changed, c, plain(0)), "");
+  for (const GlyphItem& i : glyphsOf(c, glyphs::accidentalNatural)) {
+    CHECK(i.x > c.systems[0].measures[2].moments[0].x);
+  }
+  CHECK_EQ(glyphCount(c, glyphs::accidentalFlat), 6);
+  CHECK_EQ(glyphCount(c, glyphs::timeSig3), 2);
+  for (const GlyphItem& i : glyphsOf(c, glyphs::fClef)) {
+    CHECK(i.scale == 1 && i.x > c.systems[0].measures[2].x);
+  }
+  CHECK(std::abs(c.systems[0].measures[1].width - at[1].width) < 1e-6);
+
+  // A repeat from there starts after the signs.
+  const Score repeated = with(
+      "<barline location=\"left\"><repeat direction=\"forward\"/></barline>",
+      gap);
+  const Layout r = layOut(repeated, plain(0));
+  CHECK_EQ(faultOf(repeated, r, plain(0)), "");
+  const auto dots = glyphsOf(r, glyphs::repeatDot);
+  CHECK(!dots.empty());
+  for (const GlyphItem& d : dots) {
+    CHECK(d.x > glyphsOf(r, glyphs::gClef).back().x + 2 &&
+          d.x < r.systems[0].measures[2].moments[0].x);
+  }
+
+  // At the end of a system there is none, and every width has room for it.
+  bool isApart = false, isBroken = false;
+  for (double width = 24; width < 120; width += 2) {
+    const Layout n = layOut(s, plain(width));
+    CHECK_EQ(faultOf(s, n, plain(width)), "");
+    for (const SystemBox& system : n.systems) {
+      if (system.measures[0].measure == 2) isBroken = true;
+      // Nor are the others squeezed for it.
+      const auto inner = [](const MeasureBox& m) {
+        return m.moments.back().x - m.moments[0].x;
+      };
+      CHECK(inner(system.measures[0]) >
+            0.88 * inner(at[static_cast<size_t>(system.measures[0].measure)]));
+      for (size_t m = 1; m < system.measures.size(); ++m) {
+        const auto& before = system.measures[m - 1];
+        const double space = system.measures[m].x - before.x - before.width;
+        CHECK_EQ(space > 0.01, system.measures[m].measure == 2);
+        if (space > 0.01) isApart = true;
+      }
+    }
+  }
+  CHECK(isApart && isBroken);
+
+  // Not before the first measure, and it breaks a long rest.
+  const std::string rest =
+      "<note><rest measure=\"yes\"/><duration>4</duration></note>";
+  const Score rests = score({gap + rest, rest, gap + rest, rest});
+  const Layout p = layOut(rests, plain(0));
+  CHECK_EQ(faultOf(rests, p, plain(0)), "");
+  CHECK_EQ(p.systems[0].measures[0].x, p.systems[0].x);
+  CHECK(p.systems[0].measures[2].x >
+        p.systems[0].measures[1].x + p.systems[0].measures[1].width + 8);
+  // The lines of a tablature break off too.
+  Options tab;
+  tab.attributes = clef("TAB", 5);
+  auto frets = measures(3);
+  frets[1] = gap + frets[1];
+  const Layout t = layOut(score(frets, tab), plain(0));
+  const auto& boxes = t.systems[0].measures;
+  for (const LineItem& i : t.lines) {
+    CHECK(std::max(i.x1, i.x2) <= boxes[0].x + boxes[0].width + 0.5 ||
+          std::min(i.x1, i.x2) >= boxes[1].x - 0.01);
+  }
+}
+
 void systems() {
   const Score s = score(measures(40));
   const auto wide = layOut(s, plain(100));
@@ -2705,6 +2990,9 @@ int main(int argc, char** argv) {
   cursor();
   beamsAndStems();
   spreadChord();
+  slidesOfOneNote();
+  chordBrackets();
+  gaps();
   tablature();
   signsOnNotes();
   pedals();
