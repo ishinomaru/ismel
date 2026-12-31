@@ -14,6 +14,8 @@ namespace {
 void termsAndOrder() {
   CHECK_EQ(Rational(2, -4).toString(), "-1/2");
   CHECK(Rational(1, 3) + Rational(1, 6) == Rational(1, 2));
+  CHECK_EQ((Rational(1, 4) + Rational(1, 4)).toString(), "1/2");
+  CHECK_EQ((Rational(1, 4) - Rational(1, 4)).toString(), "0");
   CHECK(Rational(1, 3) < Rational(1, 2));
   CHECK(Rational(-1, 2) < Rational(-1, 3));
   CHECK(Rational(-1, 2) < Rational(0));

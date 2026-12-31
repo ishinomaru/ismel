@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <new>
@@ -293,6 +295,15 @@ const Rational& sameTime() {
 
 bool isUtf8(std::string_view s) {
   for (size_t i = 0; i < s.size();) {
+    // Most of a file is ASCII: eight at a time.
+    uint64_t eight;
+    if (i + sizeof eight <= s.size()) {
+      std::memcpy(&eight, s.data() + i, sizeof eight);
+      if ((eight & 0x8080808080808080) == 0) {
+        i += sizeof eight;
+        continue;
+      }
+    }
     const auto c = static_cast<unsigned char>(s[i]);
     const int more = c < 0x80             ? 0
                      : c >= 0xC2 && c < 0xE0 ? 1
@@ -328,15 +339,25 @@ std::string withoutBroken(std::string_view s) {
 }
 
 /// Whether the document is not nested too deeply. Mends what character
-/// references can make of a text, half of a surrogate pair such as &#xD800;.
+/// references can make of a text, half of a surrogate pair such as &#xD800;,
+/// where there may be any.
 struct Check : pugi::xml_tree_walker {
+  explicit Check(bool mends) : mends_(mends) {}
+
   bool for_each(pugi::xml_node& e) override {
+    if (mends_) mend(e);
+    return depth() < kMaxDepth;
+  }
+
+ private:
+  static void mend(pugi::xml_node e) {
     if (!isUtf8(e.value())) e.set_value(withoutBroken(e.value()).c_str());
     for (auto a : e.attributes()) {
       if (!isUtf8(a.value())) a.set_value(withoutBroken(a.value()).c_str());
     }
-    return depth() < kMaxDepth;
   }
+
+  const bool mends_;
 };
 
 struct StringWriter : pugi::xml_writer {
@@ -831,10 +852,40 @@ void Score::Impl::read() {
           n.id = static_cast<NoteId>(notes.size());
           n.part = static_cast<int>(parts.size());
           n.measure = static_cast<int>(index);
-          n.isChord = static_cast<bool>(c.child("chord"));
-          n.isGrace = static_cast<bool>(c.child("grace"));
-          n.isCue = static_cast<bool>(c.child("cue"));
-          n.isRest = static_cast<bool>(c.child("rest"));
+          // <tie> is the sound and <tied> the drawing; some exports (KAWAI
+          // ScoreMaker) write only <tied>.
+          const auto readTie = [&](pugi::xml_node t) {
+            const std::string_view type = t.attribute("type").value();
+            if (type == "start") n.tieStart = true;
+            if (type == "stop") n.tieStop = true;
+          };
+          // In one go: to ask for a child by name goes through all of them.
+          pugi::xml_node pitch, rest, unpitched, voiced;
+          for (const auto x : c.children()) {
+            const std::string_view is = x.name();
+            if (is == "chord") {
+              n.isChord = true;
+            } else if (is == "grace") {
+              n.isGrace = true;
+            } else if (is == "cue") {
+              n.isCue = true;
+            } else if (is == "rest") {
+              if (!rest) rest = x;
+            } else if (is == "pitch") {
+              if (!pitch) pitch = x;
+            } else if (is == "unpitched") {
+              if (!unpitched) unpitched = x;
+            } else if (is == "voice") {
+              if (!voiced) voiced = x;
+            } else if (is == "tie") {
+              readTie(x);
+            } else if (is == "notations") {
+              for (const auto t : x.children("tied")) readTie(t);
+            } else if (is == "lyric") {
+              n.lyrics.push_back(lyricOf(x));
+            }
+          }
+          n.isRest = static_cast<bool>(rest);
           n.printed = isPrinted(c);
           n.duration = n.isGrace ? Rational(0) : spanOf(c, attrs.divisions);
           n.notatedLength = ismel::notatedLength(c);
@@ -845,30 +896,15 @@ void Score::Impl::read() {
           n.onset = lastOnset;
           if (n.onset + n.duration > end) end = n.onset + n.duration;
           n.staff = staffOf(c);
-          n.pitch = pitchOf(c.child("pitch"), "step", "octave");
-          n.displayPitch = pitchOf(
-              n.isRest ? c.child("rest") : c.child("unpitched"),
-              "display-step", "display-octave");
+          n.pitch = pitchOf(pitch, "step", "octave");
+          n.displayPitch = pitchOf(n.isRest ? rest : unpitched, "display-step",
+                                   "display-octave");
           if (n.pitch) n.soundingKey = n.pitch->midi();
           // A grace note is before a change that it takes no time to reach.
           if (n.pitch && n.isGrace && !*inPitches) {
             *n.soundingKey += attrs.transposeFor(n.staff);
           }
-          // <tie> is the sound and <tied> the drawing; some exports (KAWAI
-          // ScoreMaker) write only <tied>.
-          const auto readTie = [&](pugi::xml_node t) {
-            const std::string_view type = t.attribute("type").value();
-            if (type == "start") n.tieStart = true;
-            if (type == "stop") n.tieStop = true;
-          };
-          for (const auto t : c.children("tie")) readTie(t);
-          for (const auto ns : c.children("notations")) {
-            for (const auto t : ns.children("tied")) readTie(t);
-          }
-          for (const auto l : c.children("lyric")) {
-            n.lyrics.push_back(lyricOf(l));
-          }
-          const auto voice = trimmedText(c.child("voice"));
+          const auto voice = trimmedText(voiced);
           n.voice = voice.empty() ? "1" : voice;
           layers.add(n,
                      voice.empty() ? "b" + std::to_string(segment)
@@ -1059,7 +1095,8 @@ std::optional<Score> Score::parse(std::string_view xml, std::string* error) {
   if (loaded.encoding == pugi::encoding_utf8 && !isUtf8(xml)) {
     return fail("unsupported encoding");
   }
-  Check check;
+  Check check(loaded.encoding != pugi::encoding_utf8 ||
+              xml.find("&#") != std::string_view::npos);
   if (!impl->document.traverse(check)) return fail("nested too deeply");
   // toXml() writes UTF-8 whatever the file was in.
   for (const auto c : impl->document.children()) {

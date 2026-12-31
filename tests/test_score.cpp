@@ -432,6 +432,37 @@ void writing() {
   CHECK(files > 0);
 }
 
+/// What is not text is found wherever it stands, and mended or refused.
+void brokenText() {
+  const auto named = [](const std::string& attribute, const std::string& name) {
+    return "<score-partwise><part-list><score-part id=\"P1\"" + attribute +
+           "><part-name>" + name +
+           "</part-name></score-part></part-list><part id=\"P1\"/>"
+           "</score-partwise>";
+  };
+  // One for each byte of it.
+  const std::string broken = "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD";
+  CHECK_EQ(count(parsed(named(" x=\"&#xD800;\"", "a")), "x=\"" + broken + "\""), 1);
+  CHECK_EQ(parsed(named("", "&#xD800;")).parts()[0].name, broken);
+
+  // Without a reference, in UTF-32.
+  std::string wide("\xFF\xFE\0\0", 4);
+  for (const char c : named("", "?")) {
+    wide += c == '?' ? std::string("\0\xD8\0\0", 4)
+                     : std::string{c, '\0', '\0', '\0'};
+  }
+  CHECK_EQ(parsed(wide).parts()[0].name, broken);
+
+  for (int before = 0; before < 17; ++before) {
+    const std::string text(static_cast<size_t>(before), 'a');
+    CHECK_EQ(parsed(named("", text + "\xC3\xA9")).parts()[0].name,
+             text + "\xC3\xA9");
+    std::string error;
+    CHECK(!Score::parse(named("", text + "\xFF"), &error));
+    CHECK_EQ(error, "unsupported encoding");
+  }
+}
+
 /// A part with nothing in a pickup does not make it a whole measure.
 void emptyBeside() {
   CHECK_EQ(lengths(scoreOfParts({{note("C4", "2"), note("C4", "4", "half")},
@@ -457,5 +488,6 @@ int main() {
   tiesLink();
   refusals();
   writing();
+  brokenText();
   return report();
 }

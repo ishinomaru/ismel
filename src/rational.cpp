@@ -67,6 +67,9 @@ Rational Rational::operator-() const {
 }
 
 Rational operator+(const Rational& a, const Rational& b) {
+  if (a.den_ == b.den_) {
+    if (const auto n = checkedAdd(a.num_, b.num_)) return Rational(*n, a.den_);
+  }
   const int64_t g = std::gcd(a.den_, b.den_);
   const auto x = checkedMul(a.num_, b.den_ / g);
   const auto y = checkedMul(b.num_, a.den_ / g);
