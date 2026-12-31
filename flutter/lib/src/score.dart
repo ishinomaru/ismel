@@ -334,9 +334,13 @@ class Score implements Finalizable {
 
   /// What the score says about how it sounds, as it is now.
   Playback playback() => Playback.fromJson(
-    jsonDecode(utf8.decode(_text(ismel_score_playback), allowMalformed: true))
-        as Map<String, Object?>,
+    _json.convert(_text(ismel_score_playback))! as Map<String, Object?>,
   );
+
+  // In one, they make no string of it in between.
+  static final _json = const Utf8Decoder(
+    allowMalformed: true,
+  ).fuse(const JsonDecoder());
 
   Uint8List _text(
     Pointer<Utf8> Function(Pointer<ismel_score>, Pointer<Int64>) write,

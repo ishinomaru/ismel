@@ -829,6 +829,10 @@ class Json {
   void value(bool v) { raw(v ? "true" : "false"); }
   void value(const Rational& v) { value(v.toDouble()); }
   void value(double v) {
+    // As most are: the same digits, in a fraction of the time.
+    if (std::abs(v) < 1e6 && v == std::trunc(v)) {
+      return value(static_cast<int>(v));
+    }
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%.17g", v);
     // Whatever the locale.
