@@ -60,6 +60,9 @@ struct Score::Impl {
 /// Whether two notes of a part are in one line of music.
 bool sameLine(const Note& a, const Note& b);
 
+/// Without surrounding white space.
+std::string_view trim(std::string_view s);
+
 /// The text directly inside `e`.
 std::string rawText(pugi::xml_node e);
 /// The same, trimmed of surrounding white space.

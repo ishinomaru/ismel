@@ -2115,6 +2115,25 @@ void parts() {
                           "<part-abbreviation>B</part-abbreviation>");
   l = layOut(parsed(names), LayoutOptions{});
   CHECK(textOf(l, "A") && textOf(l, "B") && !textOf(l, "Alto"));
+
+  // The lines of a name end together, around the middle of the staff. It is as
+  // wide as the widest, which may be all a line has room for.
+  names = two;
+  put("Alto</part-name>", "Alto\n (second one) </part-name>"
+                          "<part-abbreviation>A</part-abbreviation>");
+  l = layOut(parsed(names), LayoutOptions{});
+  const auto *upper = textOf(l, "Alto"), *lower = textOf(l, "(second one)"),
+             *single = textOf(l, "Bass");
+  CHECK(upper && lower && single);
+  if (upper && lower && single) {
+    const auto isNear = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+    CHECK(isNear(upper->x + upper->width, lower->x + lower->width));
+    CHECK(isNear(single->x + single->width, lower->x + lower->width));
+    CHECK(isNear(lower->y - upper->y, 1.2 * upper->size));
+    const auto& staves = l.systems[0].staves;
+    CHECK(isNear((upper->y + lower->y) / 2 - staves[0].y,
+                 single->y - staves[1].y));
+  }
 }
 
 /// Signs for the whole score that the first part does not have.

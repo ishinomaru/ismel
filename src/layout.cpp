@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <set>
 #include <tuple>
@@ -327,8 +328,8 @@ class Drawer {
   };
 
   struct Name {
-    std::string text;
-    double width = 0;
+    std::vector<std::pair<std::string, double>> lines;  // With their widths.
+    double width = 0;                                   // Of the widest.
   };
 
   /// What of the engraving each system has a part in, by index.
@@ -553,7 +554,7 @@ class Drawer {
         std::any_of(e_.parts.begin(), e_.parts.end(), [&](const auto& p) {
           const Part& part = s_.parts[p.part];
           return part.namePrinted && !part.abbreviation.empty() &&
-                 nameWidth(part.name) > limit;
+                 fitted(part.name, std::numeric_limits<double>::max()).width > limit;
         });
     double widest = 0, widestShort = 0;
     for (size_t i = 0; i < e_.parts.size(); ++i) {
@@ -575,15 +576,36 @@ class Drawer {
     return s.empty() ? 0 : measure_(s, TextStyle::partName, kNameSize);
   }
 
-  /// As much of a name as is no wider than `limit`.
+  /// As much of each line of a name as is no wider than `limit`.
   Name fitted(std::string text, double limit) const {
     if (text.size() > 200) {
       text.resize(200);
       dropLast(text);
     }
-    double width = nameWidth(text);
-    for (; width > limit; width = nameWidth(text)) dropLast(text);
-    return {std::move(text), width};
+    Name name;
+    for (size_t from = 0; from <= text.size();) {
+      const size_t end = std::min(text.find('\n', from), text.size());
+      std::string line(trim(std::string_view(text).substr(from, end - from)));
+      from = end + 1;
+      double width = nameWidth(line);
+      for (; width > limit; width = nameWidth(line)) dropLast(line);
+      if (line.empty()) continue;
+      name.width = std::max(name.width, width);
+      name.lines.push_back({std::move(line), width});
+    }
+    return name;
+  }
+
+  /// Its lines end at `right`, as many above `middle` as below.
+  void drawName(const Name& name, double right, double middle) {
+    const double height = 1.2 * kNameSize;
+    double y = middle + 0.35 * kNameSize -
+               height * (static_cast<double>(name.lines.size()) - 1) / 2;
+    for (const auto& [line, width] : name.lines) {
+      out_.texts.push_back({line, right - width, y, width, kNameSize,
+                            TextStyle::partName, kNoNote});
+      y += height;
+    }
   }
 
   /// The names of groups stand before those of their parts.
@@ -956,11 +978,8 @@ class Drawer {
     for (size_t i = 0; i < parts.size(); ++i) {
       const double from = top(parts[i].first), to = bottom(parts[i].last);
       if (!isAlone(i)) drawBrace(x - 0.3, from, to);
-      const Name& name = (plan.first == 0 ? names_ : shortNames_)[i];
-      if (name.text.empty()) continue;
-      out_.texts.push_back({name.text, x - brackets_ - 0.8 - name.width,
-                            (from + to) / 2 + 0.35 * kNameSize, name.width,
-                            kNameSize, TextStyle::partName, kNoNote});
+      drawName((plan.first == 0 ? names_ : shortNames_)[i], x - brackets_ - 0.8,
+               (from + to) / 2);
     }
   }
 
@@ -990,11 +1009,8 @@ class Drawer {
       }
       if (groupNames_.empty()) continue;
       const Name& name = isFirst ? groupNames_[i].first : groupNames_[i].second;
-      if (name.text.empty()) continue;
       const double right = isFirst ? groupNamesAt_.first : groupNamesAt_.second;
-      out_.texts.push_back({name.text, x - right - 0.8 - name.width,
-                            (top + bottom) / 2 + 0.35 * kNameSize, name.width,
-                            kNameSize, TextStyle::partName, kNoNote});
+      drawName(name, x - right - 0.8, (top + bottom) / 2);
     }
   }
 

@@ -24,13 +24,6 @@ const Rational& hair() {
   return value;
 }
 
-std::string_view trim(std::string_view s) {
-  const char* const space = " \t\r\n";
-  const auto from = s.find_first_not_of(space);
-  if (from == std::string_view::npos) return {};
-  return s.substr(from, s.find_last_not_of(space) - from + 1);
-}
-
 /// Names of signatures longer than this are read past, as staves past kMaxStaff
 /// are: every measure holds a copy of what is in force, which a hostile file
 /// would make huge.
@@ -352,6 +345,13 @@ struct StringWriter : pugi::xml_writer {
 };
 
 }  // namespace
+
+std::string_view trim(std::string_view s) {
+  const char* const space = " \t\r\n";
+  const auto from = s.find_first_not_of(space);
+  if (from == std::string_view::npos) return {};
+  return s.substr(from, s.find_last_not_of(space) - from + 1);
+}
 
 std::string rawText(pugi::xml_node e) {
   std::string out;
