@@ -5,7 +5,6 @@
 #include <cstring>
 #include <map>
 #include <memory>
-#include <new>
 #include <optional>
 #include <set>
 #include <string>
@@ -489,13 +488,7 @@ class Mover {
 
 Score transposed(const Score& score, const Transposition& by) {
   auto impl = std::make_unique<Score::Impl>();
-  impl->document.reset(score.impl().document);
-  impl->read();
-  // What pugixml has no memory for it leaves out.
-  if (impl->elements.size() != score.impl().elements.size() ||
-      impl->others.size() != score.impl().others.size()) {
-    throw std::bad_alloc();
-  }
+  impl->copyElements(score.impl());
   Mover(score, by).write(*impl);
   impl->read();
   return Score(std::move(impl));

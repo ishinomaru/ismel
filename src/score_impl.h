@@ -34,6 +34,10 @@ struct Score::Impl {
   /// Rebuilds everything but `document` from it.
   void read();
 
+  /// Takes a copy of the document of `from`, with `elements` and `others` for
+  /// it and nothing else. That takes a fraction of reading it.
+  void copyElements(const Impl& from);
+
   bool has(NoteId id) const {
     return id >= 0 && id < static_cast<int>(notes.size());
   }

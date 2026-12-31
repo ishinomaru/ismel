@@ -568,6 +568,26 @@ void keyWithin() {
   CHECK_EQ(names(transposed(s, {-1, false})), "E4 F4 F4 C4");
 }
 
+/// What stands between the notes stays there, and the score it is of as it was.
+void amongOthers() {
+  const std::string chord =
+      "<harmony><root><root-step>C</root-step></root>"
+      "<kind>major</kind></harmony>";
+  const Score s = in(key(0), {"\n <!-- a --> " + note("C4", "2") + "<?b c?>" +
+                                  "<print/><unknown/>" + chord + "text" +
+                                  note("D4", "2") + "<barline/>",
+                              "", " <!-- d -->\n" + chord + note("E4", "4")});
+  const std::string before = s.toXml();
+  const Score up = transposed(s, {2, false});
+  CHECK_EQ(names(up), "D4 E4 F#4");
+  CHECK_EQ(count(up, "<root-step>D</root-step>"), 2);
+  CHECK_EQ(count(up, "<!-- a -->") + count(up, "<?b c?>") +
+               count(up, "<unknown"),
+           3);
+  CHECK_EQ(names(transposed(up, {-2, false})), "C4 D4 E4");
+  CHECK_EQ(s.toXml(), before);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -584,6 +604,7 @@ int main(int argc, char** argv) {
   drums();
   quarterTones();
   keyWithin();
+  amongOthers();
   hostile();
   folder(argc > 1 ? argv[1] : ISMEL_FIXTURES);
   return report();

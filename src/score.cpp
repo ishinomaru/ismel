@@ -5,7 +5,9 @@
 #include <cstddef>
 #include <limits>
 #include <map>
+#include <new>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 
 #include "score_impl.h"
@@ -960,6 +962,38 @@ void Score::Impl::read() {
   }
   findPercussion();
   linkTies();
+}
+
+/// read() has them all right inside a measure, in the order of the file.
+void Score::Impl::copyElements(const Impl& from) {
+  document.reset(from.document);
+  elements.clear();
+  others = from.others;
+  size_t other = 0;
+  auto part = document.document_element().child("part");
+  for (const auto p : from.document.document_element().children("part")) {
+    auto measure = part.child("measure");
+    for (const auto m : p.children("measure")) {
+      auto copy = measure.first_child();
+      for (const auto e : m.children()) {
+        // What pugixml has no memory for it leaves out.
+        if (!copy) throw std::bad_alloc();
+        const size_t note = elements.size();
+        if (note < from.elements.size() && e == from.elements[note]) {
+          elements.push_back(copy);
+        } else if (other < others.size() && e == from.others[other].element) {
+          others[other++].element = copy;
+        }
+        copy = copy.next_sibling();
+      }
+      measure = measure.next_sibling("measure");
+    }
+    part = part.next_sibling("part");
+  }
+  // Else some would still be those of `from`.
+  if (elements.size() != from.elements.size() || other != others.size()) {
+    throw std::logic_error("elements that are not in a measure");
+  }
 }
 
 std::optional<int> intOf(pugi::xml_node e) {
