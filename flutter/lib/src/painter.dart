@@ -317,6 +317,77 @@ class _Packer {
   }
 }
 
+/// How far along the system the items of an endless layout reach, by runs of
+/// them. A piece of it can then pass over most of the items, where to ask each
+/// would take longer than to draw those that are in it.
+class _Runs {
+  _Runs._(ScoreLayout layout)
+    : lines = _of(layout.lines, ScoreLayout.lineFields, lineReach),
+      beams = _of(layout.beams, ScoreLayout.beamFields, beamReach),
+      curves = _of(layout.curves, ScoreLayout.curveFields, curveReach),
+      glyphs = _of(layout.glyphs, ScoreLayout.glyphFields, glyphReach),
+      texts = _of(layout.texts, ScoreLayout.textFields, textReach);
+
+  static final _known = Expando<_Runs>();
+
+  static _Runs of(ScoreLayout layout) => _known[layout] ??= _Runs._(layout);
+
+  /// Items to a run.
+  static const length = 32;
+
+  final List<_Reach> lines, beams, curves, glyphs, texts;
+
+  static List<_Reach> _of(
+    Items items,
+    int fields,
+    _Reach Function(Float32List floats, int i) reachOf,
+  ) {
+    final floats = items.floats;
+    final runs = <_Reach>[];
+    for (var i = 0; i < floats.length; i += length * fields) {
+      var left = double.infinity, right = double.negativeInfinity;
+      final end = min(i + length * fields, floats.length);
+      for (var k = i; k < end; k += fields) {
+        final (l, r) = reachOf(floats, k);
+        if (l < left) left = l;
+        if (r > right) right = r;
+      }
+      runs.add((left, right));
+    }
+    return runs;
+  }
+
+  // Of the item whose fields begin at [i].
+
+  static _Reach lineReach(Float32List f, int i) {
+    final x1 = f[i + 1], x2 = f[i + 3], width = f[i + 5];
+    return x1 < x2 ? (x1 - width, x2 + width) : (x2 - width, x1 + width);
+  }
+
+  static _Reach beamReach(Float32List f, int i) => (f[i + 1], f[i + 3]);
+
+  /// It stays between its ends and what pulls at it.
+  static _Reach curveReach(Float32List f, int i) => (
+    min(min(f[i + 1], f[i + 3]), min(f[i + 5], f[i + 7])),
+    max(max(f[i + 1], f[i + 3]), max(f[i + 5], f[i + 7])),
+  );
+
+  // A glyph reaches no further than this from its origin, in its own size.
+  // The sign of two octaves up is the widest.
+  static const _glyph = 6.0;
+
+  static _Reach glyphReach(Float32List f, int i) {
+    final x = f[i + 2], reach = _glyph * f[i + 4];
+    return (x - reach, x + reach);
+  }
+
+  static _Reach textReach(Float32List f, int i) =>
+      (f[i + 4], f[i + 4] + f[i + 6]);
+}
+
+/// From the left to the right, in staff spaces.
+typedef _Reach = (double, double);
+
 /// Draws single items of a layout, where they are in [region], each in the
 /// colour that [colorOf] has for its note.
 class _ItemPainter {
@@ -341,10 +412,6 @@ class _ItemPainter {
 
   /// See [ScorePainter.pixelRatio].
   final double? pixelRatio;
-
-  // A glyph reaches no further than this from its origin, in its own size.
-  // The sign of two octaves up is the widest.
-  static const _glyphReach = 6.0;
 
   final _stroke = Paint()..style = PaintingStyle.stroke;
   final _fill = Paint();
@@ -376,17 +443,15 @@ class _ItemPainter {
     ..style = PaintingStyle.stroke
     ..strokeJoin = StrokeJoin.round;
 
-  bool _outside(double left, double right) =>
-      right < region.left || left > region.right;
+  bool isOutside(_Reach reach) =>
+      reach.$2 < region.left || reach.$1 > region.right;
 
   void line(int item) {
     final (:ints, :floats) = layout.lines;
     final i = item * ScoreLayout.lineFields;
+    if (isOutside(_Runs.lineReach(floats, i))) return;
     final x1 = floats[i + 1], x2 = floats[i + 3];
     final width = floats[i + 5];
-    if (_outside((x1 < x2 ? x1 : x2) - width, (x1 < x2 ? x2 : x1) + width)) {
-      return;
-    }
     final path = _lines[(colorOf(ints[i]), width * space)] ??= Path();
     void draw(Offset a, Offset b) => path
       ..moveTo(a.dx, a.dy)
@@ -410,8 +475,8 @@ class _ItemPainter {
   void beam(int item) {
     final (:ints, :floats) = layout.beams;
     final i = item * ScoreLayout.beamFields;
+    if (isOutside(_Runs.beamReach(floats, i))) return;
     final x1 = floats[i + 1], x2 = floats[i + 3];
-    if (_outside(x1, x2)) return;
     final half = floats[i + 5] / 2;
     final y1 = floats[i + 2], y2 = floats[i + 4];
     (_beams[colorOf(ints[i])] ??= Path()).addPolygon([
@@ -425,9 +490,7 @@ class _ItemPainter {
   void curve(int item) {
     final (:ints, :floats) = layout.curves;
     final i = item * ScoreLayout.curveFields;
-    // It stays between its ends and what pulls at it.
-    final xs = [for (var k = 1; k < 8; k += 2) floats[i + k]];
-    if (_outside(xs.reduce(min), xs.reduce(max))) return;
+    if (isOutside(_Runs.curveReach(floats, i))) return;
     double at(int field) => floats[i + field] * space;
     final ends = at(9), middle = at(10);
     // There and back, apart in the middle.
@@ -450,9 +513,8 @@ class _ItemPainter {
   void glyph(int item) {
     final (:ints, :floats) = layout.glyphs;
     final i = item * ScoreLayout.glyphFields;
+    if (isOutside(_Runs.glyphReach(floats, i))) return;
     final x = floats[i + 2];
-    final reach = _glyphReach * floats[i + 4];
-    if (_outside(x - reach, x + reach)) return;
     final key = _Sheet.glyphKey(ints[i], floats[i + 4]);
     if (_fromSheet(key, x, floats[i + 3], ints[i + 1])) return;
     _paintGlyph(
@@ -514,8 +576,8 @@ class _ItemPainter {
   void text(int item) {
     final (:ints, :floats) = layout.texts;
     final i = item * ScoreLayout.textFields;
+    if (isOutside(_Runs.textReach(floats, i))) return;
     final x = floats[i + 4];
-    if (_outside(x, x + floats[i + 6])) return;
     final text = layout.textOf(item);
     final key = _Sheet.textKey(text, ints[i + 1], floats[i + 7]);
     if (_fromSheet(key, x, floats[i + 5], ints[i])) return;
@@ -598,18 +660,32 @@ class ScorePainter extends _PiecePainter {
     // The title goes with the first system.
     final from = first == 0 ? null : layout.startsOf(first);
     final to = layout.startsOf(end);
-    void paintAll(int? from, int to, void Function(int item) paint) {
-      for (var i = from ?? 0; i < to; i++) {
-        paint(i);
+    // Systems are drawn as wide as they are.
+    final runs = layout.endless ? _Runs.of(layout) : null;
+    void paintAll(
+      int? from,
+      int to,
+      List<_Reach>? runs,
+      void Function(int item) paint,
+    ) {
+      var i = from ?? 0;
+      while (i < to) {
+        if (runs != null &&
+            i % _Runs.length == 0 &&
+            items.isOutside(runs[i ~/ _Runs.length])) {
+          i += _Runs.length;
+        } else {
+          paint(i++);
+        }
       }
     }
 
-    paintAll(from?.line, to.line, items.line);
-    paintAll(from?.beam, to.beam, items.beam);
+    paintAll(from?.line, to.line, runs?.lines, items.line);
+    paintAll(from?.beam, to.beam, runs?.beams, items.beam);
     items.flush();
-    paintAll(from?.curve, to.curve, items.curve);
-    paintAll(from?.glyph, to.glyph, items.glyph);
-    paintAll(from?.text, to.text, items.text);
+    paintAll(from?.curve, to.curve, runs?.curves, items.curve);
+    paintAll(from?.glyph, to.glyph, runs?.glyphs, items.glyph);
+    paintAll(from?.text, to.text, runs?.texts, items.text);
     items.flushSheet();
   }
 
@@ -918,8 +994,7 @@ class HeldPainter extends CustomPainter {
     required this.leftEdge,
     this.layers = const [],
     Listenable? repaint,
-  }) : _staffLines = _staffLinesOf(layout),
-       super(
+  }) : super(
          repaint: Listenable.merge([
            repaint,
            for (final layer in layers) layer.repaint,
@@ -933,22 +1008,6 @@ class HeldPainter extends CustomPainter {
   /// Where in the layout the edge is.
   final double Function() leftEdge;
   final List<ScoreLayer> layers;
-
-  final List<({double y, double width})> _staffLines;
-
-  /// Those from the left edge on: they may break off for blank space.
-  static List<({double y, double width})> _staffLinesOf(ScoreLayout layout) {
-    if (layout.held.ints.isEmpty) return const [];
-    final staves = layout.systemStaves(0);
-    final f = layout.lines.floats;
-    return [
-      for (var i = 0; i < f.length; i += ScoreLayout.lineFields)
-        if (f[i + 2] == f[i + 4] &&
-            (f[i + 1] - staves.left).abs() < 0.01 &&
-            f[i + 3] - f[i + 1] > 1)
-          (y: f[i + 2], width: f[i + 5]),
-    ];
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -984,7 +1043,7 @@ class HeldPainter extends CustomPainter {
     _paintLayers(canvas, strips, left, below: true);
     for (final item in shown.items) {
       final staff = staves[ints[item * fields]];
-      for (final line in _staffLines) {
+      for (final line in layout.heldStaffLines) {
         if (line.y < staff.y - 0.1 || line.y > staff.y + staff.height + 0.1) {
           continue;
         }

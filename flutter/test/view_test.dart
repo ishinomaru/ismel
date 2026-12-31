@@ -2572,6 +2572,49 @@ void main() {
       expect(frets, greaterThan(40));
     });
   });
+
+  testWidgets('a piece of a row has all that is in it', (tester) async {
+    await tester.runAsync(loadMusicFont);
+    const space = 6.0, wide = 30.0;
+    final pixels = (row.height * space).ceil();
+    Future<Uint8List> draw(double from, double to) async {
+      final recorder = ui.PictureRecorder();
+      final bounds = Rect.fromLTRB(from, 0, to, row.height);
+      ScorePainter(
+        layout: row,
+        texts: texts,
+        space: space,
+        region: bounds,
+        first: 0,
+        end: 1,
+      ).paint(Canvas(recorder), bounds.size * space);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(
+        ((to - from) * space).round(),
+        pixels,
+      );
+      return (await image.toByteData())!.buffer.asUint8List();
+    }
+
+    await tester.runAsync(() async {
+      final count = row.width ~/ wide;
+      final all = await draw(0, count * wide);
+      final line = (count * wide * space).round() * 4;
+      final part = (wide * space).round() * 4;
+      for (var i = 0; i < count; i++) {
+        final piece = await draw(i * wide, (i + 1) * wide);
+        final same = Uint8List(piece.length);
+        for (var y = 0; y < pixels; y++) {
+          same.setRange(y * part, (y + 1) * part, all, y * line + i * part);
+        }
+        // Edges are not smoothed quite the same.
+        final off = [
+          for (var k = 0; k < same.length; k++) (same[k] - piece[k]).abs(),
+        ];
+        expect(off.reduce(max), lessThan(100), reason: 'piece $i');
+      }
+    });
+  });
 }
 
 /// Two parts of 16 measures, whose keys change in measure 10.

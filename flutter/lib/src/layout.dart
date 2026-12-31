@@ -357,6 +357,24 @@ class ScoreLayout implements Finalizable {
   /// glyphs begin in [heldGlyphs], from where to where those signs are written
   /// in the system, and the width of what is held.
   final Items held, heldGlyphs;
+
+  /// The staff lines under what is held, from the left edge on: they may break
+  /// off for blank space.
+  late final List<({double y, double width})> heldStaffLines = _heldLines();
+
+  List<({double y, double width})> _heldLines() {
+    if (held.ints.isEmpty) return const [];
+    final left = systemStaves(0).left;
+    final f = lines.floats;
+    return [
+      for (var i = 0; i < f.length; i += lineFields)
+        if (f[i + 2] == f[i + 4] &&
+            (f[i + 1] - left).abs() < 0.01 &&
+            f[i + 3] - f[i + 1] > 1)
+          (y: f[i + 2], width: f[i + 5]),
+    ];
+  }
+
   final Uint8List _characters;
 
   ItemsByNote? _itemsByNote;
