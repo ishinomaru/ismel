@@ -926,7 +926,8 @@ bool verseBefore(const std::string& a, const std::string& b) {
 }
 
 FlowWords flowWordsOf(const std::string& text) {
-  const std::string t = lower(text);
+  std::string t = lower(text);
+  std::replace(t.begin(), t.end(), '\n', ' ');
   // "D.C.", "D. C.", "DC" or in full.
   const auto isJump = [&](const char* full, char initial) {
     if (t.rfind(full, 0) == 0) return true;

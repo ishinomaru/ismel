@@ -347,7 +347,7 @@ void jumps() {
   const std::string fine = half + direction(words("Fine"));
   for (const char* w :
        {"D.C. al Fine", "D. C. al Fine", "DC al Fine", "D.C al Fine",
-        "Da Capo al Fine", "D.C.</words><words> al Fine",
+        "Da Capo al Fine", "Da\nCapo al Fine", "D.C.</words><words> al Fine",
         "D.C. al</words><words>Fine"}) {
     CHECK_EQ(played({half, fine, half + direction(words(w))}), "01201");
     CHECK_EQ(played({half, fine,
