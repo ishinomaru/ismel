@@ -8,6 +8,7 @@
 #include <limits>
 #include <map>
 #include <new>
+#include <numeric>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -234,8 +235,8 @@ std::optional<Rational> notatedLength(const NoteParts& note) {
          tupletRatio(note.timeModification);
 }
 
-/// Gives each note its layer, and moves the grace notes that end a layer in
-/// the measure onto the principal note before them.
+/// Gives each note of a measure its layer, and moves the grace notes that end
+/// a layer onto the principal note before them.
 ///
 /// `run` is the voice a note names, or the stretch between <backup>s when it
 /// names none. `segment` counts the <backup>s before it.
@@ -244,16 +245,15 @@ class Layers {
   explicit Layers(std::vector<Note>& notes) : notes_(notes) {}
 
   void add(Note& n, const std::string& run, int segment) {
-    const auto found = current_.find(run);
+    const auto [found, isNew] = current_.try_emplace(run);
+    State& s = found->second;
     // Backed up over, and on another staff: some exports number voices per
     // staff. A voice crossing staves goes on from where it is.
-    if (found == current_.end() ||
-        (segment != found->second.segment && n.staff != found->second.staff &&
-         n.onset < found->second.end)) {
-      current_[run] = {static_cast<int>(layers_.size()), segment, n.staff, {}};
+    if (isNew || (segment != s.segment && n.staff != s.staff &&
+                  n.onset < s.end)) {
+      s = {static_cast<int>(layers_.size()), segment, n.staff, {}};
       layers_.emplace_back();
     }
-    State& s = current_[run];
     s.segment = segment;
     s.staff = n.staff;
     s.end = std::max(s.end, n.onset + n.duration);
@@ -267,6 +267,7 @@ class Layers {
     }
   }
 
+  /// At the end of the measure.
   void settle() {
     for (const Layer& layer : layers_) {
       if (layer.principal == kNoNote) continue;
@@ -275,6 +276,8 @@ class Layers {
         notes_[g].isAfterGrace = true;
       }
     }
+    current_.clear();
+    layers_.clear();
   }
 
  private:
@@ -840,6 +843,7 @@ void Score::Impl::read() {
     part.namePrinted = isPrinted(sp.child("part-name"));
     part.abbreviationPrinted = isPrinted(sp.child("part-abbreviation"));
     Attributes attrs;
+    Layers layers(notes);
     for (const auto me : pe.children("measure")) {
       Measure measure;
       measure.number = me.attribute("number").value();
@@ -847,7 +851,7 @@ void Score::Impl::read() {
           std::string_view(me.attribute("implicit").value()) == "yes";
       measure.attributes = attrs;
       const size_t index = part.measures.size();
-      Layers layers(notes);
+      const size_t firstNote = notes.size();
       Rational pos, end, forwardEnd, lastOnset;
       // Where the last <forward> took the position. One that only places a
       // direction or a chord symbol and is then backed up over is no
@@ -941,7 +945,6 @@ void Score::Impl::read() {
                      voice.empty() ? "b" + std::to_string(segment)
                                    : "v" + voice,
                      segment);
-          measure.notes.push_back(n.id);
           elements.push_back(c);
           written.push_back(n.onset);
           notes.push_back(std::move(n));
@@ -983,6 +986,9 @@ void Score::Impl::read() {
         }
       }
       countForward();
+      measure.notes.resize(notes.size() - firstNote);
+      std::iota(measure.notes.begin(), measure.notes.end(),
+                static_cast<NoteId>(firstNote));
       layers.settle();
       settleTranspose();
       if (*inPitches) {
