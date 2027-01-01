@@ -1797,9 +1797,10 @@ class Reader {
     if (shared) keepApart(column);
     placeSigns(column);
     // The graces before or after a chord, which are not in the column.
-    const std::set<int> placed(column.begin(), column.end());
+    std::vector<int> placed = column;
+    std::sort(placed.begin(), placed.end());
     for (const int i : all) {
-      if (!placed.count(i)) placeSigns({i});
+      if (!std::binary_search(placed.begin(), placed.end(), i)) placeSigns({i});
     }
   }
 
@@ -2016,6 +2017,10 @@ class Reader {
 
   /// In columns to the left of the heads, the outer ones nearest.
   static void placeAccidentals(std::vector<std::pair<Chord*, Head*>>& heads) {
+    if (std::none_of(heads.begin(), heads.end(),
+                     [](const auto& head) { return head.second->accidental; })) {
+      return;
+    }
     const auto xOf = [](const auto& head) {
       return head.first->shift + head.second->x;
     };

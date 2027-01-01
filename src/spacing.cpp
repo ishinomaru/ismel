@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <tuple>
 
 namespace ismel {
 namespace {
@@ -99,8 +100,15 @@ class Spacer {
       holdLyrics(f, static_cast<int>(staff));
     }
     holdNames(f);
-    std::stable_sort(f.rods.begin(), f.rods.end(),
-                     [](const Rod& a, const Rod& b) { return a.to < b.to; });
+    // Most staves have one between the same two columns: the longest holds.
+    std::sort(f.rods.begin(), f.rods.end(), [](const Rod& a, const Rod& b) {
+      return std::tie(a.to, a.from, b.length) < std::tie(b.to, b.from, a.length);
+    });
+    f.rods.erase(std::unique(f.rods.begin(), f.rods.end(),
+                             [](const Rod& a, const Rod& b) {
+                               return a.to == b.to && a.from == b.from;
+                             }),
+                 f.rods.end());
     return f;
   }
 
