@@ -808,6 +808,7 @@ std::optional<Unrolled> unroll(const Score& score) {
 
   auto impl = std::make_unique<Score::Impl>();
   impl->document.reset(score.impl().document);
+  impl->fileSize = score.impl().fileSize;
   std::vector<std::vector<std::string>> verses(
       order.size(), std::vector<std::string>(parts.size()));
   const auto copies = kids(impl->document.document_element(), "part");

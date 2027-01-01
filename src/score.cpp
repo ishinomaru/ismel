@@ -1003,6 +1003,7 @@ void Score::Impl::read() {
 /// read() has them all right inside a measure, in the order of the file.
 void Score::Impl::copyElements(const Impl& from) {
   document.reset(from.document);
+  fileSize = from.fileSize;
   elements.clear();
   others = from.others;
   size_t other = 0;
@@ -1103,6 +1104,7 @@ std::optional<Score> Score::parse(std::string_view xml, std::string* error) {
     if (c.type() != pugi::node_declaration) continue;
     if (auto encoding = c.attribute("encoding")) encoding.set_value("UTF-8");
   }
+  impl->fileSize = xml.size();
   impl->read();
   return Score(std::move(impl));
 }
@@ -1129,6 +1131,7 @@ std::vector<NoteId> Score::chordOf(NoteId id) const {
 
 std::string Score::toXml() const {
   StringWriter w;
+  w.out.reserve(impl_->fileSize + impl_->fileSize / 8);
   impl_->document.save(w, "",
                        pugi::format_raw | pugi::format_no_declaration,
                        pugi::encoding_utf8);

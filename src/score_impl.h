@@ -10,6 +10,7 @@ constexpr int kMaxStaff = 100;
 
 struct Score::Impl {
   pugi::xml_document document;
+  size_t fileSize = 0;  // About what it takes to write the document.
   std::vector<pugi::xml_node> elements;  // The <note> of each note.
   std::vector<Part> parts;
   std::vector<Note> notes;
