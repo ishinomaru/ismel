@@ -2381,6 +2381,50 @@ void main() {
     expect(disposed, hasLength(3));
   });
 
+  testWidgets('draws from one sheet until a layout needs more', (tester) async {
+    final made = <ui.Image>[];
+    ui.Image.onCreate = made.add;
+    addTearDown(() => ui.Image.onCreate = null);
+    final texts = ScoreTexts(const ScoreTheme());
+    addTearDown(texts.dispose);
+
+    /// The images that are made to draw a note of [pitch] sung to [word].
+    int imagesFor(String pitch, String word) {
+      final layout = ScoreLayout(
+        Score.parse(
+          utf8.encode(
+            '<score-partwise><part-list><score-part id="P"><part-name/>'
+            '</score-part></part-list><part id="P"><measure number="1">'
+            '<attributes><divisions>1</divisions></attributes>'
+            '<note><pitch>$pitch</pitch><duration>4</duration>'
+            '<type>whole</type><lyric><text>$word</text></lyric></note>'
+            '</measure></part></score-partwise>',
+          ),
+        ),
+      );
+      made.clear();
+      final recorder = ui.PictureRecorder();
+      ScorePainter(
+        layout: layout,
+        texts: texts,
+        space: 10,
+        region: layout.systemRegion(0),
+        first: 0,
+        end: 1,
+        pixelRatio: 2,
+      ).paint(Canvas(recorder), Size.infinite);
+      recorder.endRecording().dispose();
+      return made.length;
+    }
+
+    const c = '<step>C</step><octave>5</octave>';
+    expect(imagesFor(c, 'la'), 1);
+    expect(imagesFor('<step>D</step><octave>5</octave>', 'la'), 0);
+    expect(imagesFor(c, 'lo'), 1);
+    const sharp = '<step>C</step><alter>1</alter><octave>5</octave>';
+    expect(imagesFor(sharp, 'la'), 1);
+  });
+
   testWidgets('draws texts with colours of their own by themselves', (
     tester,
   ) async {

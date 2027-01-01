@@ -113,7 +113,7 @@ class ScoreTexts {
   final _sheets = <_Sheet>[];
 
   _Sheet _sheetOf(ScoreLayout layout, double scale) {
-    final i = _sheets.indexWhere((sheet) => sheet.isOf(layout, scale));
+    final i = _sheets.indexWhere((sheet) => sheet.isFor(layout, scale));
     // The one last drawn from goes last.
     if (i >= 0) return (_sheets..add(_sheets.removeAt(i))).last;
     if (_sheets.length >= _mostSheets) _sheets.removeAt(0).dispose();
@@ -167,77 +167,65 @@ class ScoreTexts {
 /// each costs a renderer most of the time of a frame.
 class _Sheet {
   _Sheet(ScoreTexts texts, ScoreLayout layout, this.scale)
-    : _layout = WeakReference(layout) {
-    final (:ints, :floats) = layout.glyphs;
-    final signs = <(int, double), Rect>{};
-    for (var i = 0; i < ints.length; i += ScoreLayout.glyphFields) {
-      final key = (ints[i], floats[i + 4]);
-      if (signs.containsKey(key)) continue;
-      final box = glyphBox(ints[i]);
+    : _needs = _Needs.of(layout) {
+    final signs = <_SignKey, Rect>{};
+    for (final key in _needs.signs) {
+      final (code, size) = key;
+      final box = glyphBox(code);
       if (box == null) continue;
-      final size = floats[i + 4] * scale;
+      final pixels = size * scale;
       signs[key] = Rect.fromLTRB(
-        box.left * size,
-        box.top * size,
-        box.right * size,
-        box.bottom * size,
+        box.left * pixels,
+        box.top * pixels,
+        box.right * pixels,
+        box.bottom * pixels,
       );
     }
     final byHeight = signs.entries.toList()
       ..sort((a, b) => a.value.height.compareTo(b.value.height));
     // What is too large is drawn by itself. There is little of it in sight.
     final packer = _Packer(_places);
-    for (final MapEntry(key: (code, size), value: box) in byHeight) {
+    for (final MapEntry(:key, value: box) in byHeight) {
+      final (code, size) = key;
       final p = ScoreTexts._shape(
         String.fromCharCode(code),
         ScoreTexts._music,
         4 * size * scale,
         _white,
       );
-      final hasRoom = packer.put(glyphKey(code, size), p, box);
+      final hasRoom = packer.put(key, p, box);
       p.dispose();
       if (!hasRoom) break;
     }
-    _putTexts(packer, texts, layout);
+    _putTexts(packer, texts);
     _image = packer.finish();
   }
 
   /// Those that there is room for. The rest are not even shaped.
-  void _putTexts(_Packer packer, ScoreTexts texts, ScoreLayout layout) {
-    final (:ints, :floats) = layout.texts;
+  void _putTexts(_Packer packer, ScoreTexts texts) {
     final styles = [
       for (final style in ScoreTextStyle.values) texts.theme.styleOf(style),
     ];
     var most = double.infinity;
-    for (var item = 0; ; item++) {
-      final i = item * ScoreLayout.textFields;
-      if (i >= ints.length) return;
-      final size = floats[i + 7] * scale;
-      if (size >= most) continue;
-      final text = layout.textOf(item);
-      final style = styles[ints[i + 1]];
-      final key = textKey(text, ints[i + 1], floats[i + 7]);
-      if (_places.containsKey(key) || !_isInk(style) || _hasPictures(text)) {
-        continue;
-      }
-      final p = ScoreTexts._shape(text, style, size, _white);
+    for (final key in _needs.texts) {
+      final (text, styleIndex, size) = key;
+      final pixels = size * scale;
+      final style = styles[styleIndex];
+      if (pixels >= most || !_isInk(style) || _hasPictures(text)) continue;
+      final p = ScoreTexts._shape(text, style, pixels, _white);
       // Letters may lean out of their line, and accents stand out of it.
       final box = Rect.fromLTRB(
         0,
         -p.alphabeticBaseline,
         p.maxIntrinsicWidth,
         p.height - p.alphabeticBaseline,
-      ).inflate(size / 4);
-      if (!packer.put(key, p, box)) most = size;
+      ).inflate(pixels / 4);
+      if (!packer.put(key, p, box)) most = pixels;
       p.dispose();
     }
   }
 
   static const _white = Color(0xFFFFFFFF);
-
-  static Object glyphKey(int code, double size) => (code, size);
-  static Object textKey(String text, int style, double size) =>
-      (text, style, size);
 
   /// Whether it is all in the colour that is drawn with.
   static bool _isInk(TextStyle style) =>
@@ -258,15 +246,60 @@ class _Sheet {
 
   /// Pixels of the screen to a staff space.
   final double scale;
-  final WeakReference<ScoreLayout> _layout;
+
+  /// What it was made for, also where it has no room for it.
+  final _Needs _needs;
+  final _fits = Expando<bool>();
 
   final _places = <Object, ({Rect rect, Offset origin})>{};
   ui.Image? _image;
 
-  bool isOf(ScoreLayout layout, double scale) =>
-      this.scale == scale && identical(_layout.target, layout);
+  /// Whether it has all that [layout] needs, as it does after most edits: to
+  /// make another takes longer than to lay the score out.
+  bool isFor(ScoreLayout layout, double scale) =>
+      this.scale == scale &&
+      (_fits[layout] ??=
+          _needs.signs.containsAll(_Needs.of(layout).signs) &&
+          _needs.texts.containsAll(_Needs.of(layout).texts));
 
   void dispose() => _image?.dispose();
+}
+
+/// A glyph, or a text and its style, with the size in staff spaces.
+typedef _SignKey = (int code, double size);
+typedef _TextKey = (String text, int style, double size);
+
+/// The signs and texts of a layout, each once.
+class _Needs {
+  _Needs._(ScoreLayout layout)
+    : signs = _signsOf(layout),
+      texts = _textsOf(layout);
+
+  static final _made = Expando<_Needs>();
+  static _Needs of(ScoreLayout layout) => _made[layout] ??= _Needs._(layout);
+
+  final Set<_SignKey> signs;
+  final Set<_TextKey> texts;
+
+  static Set<_SignKey> _signsOf(ScoreLayout layout) {
+    final (:ints, :floats) = layout.glyphs;
+    return {
+      for (var i = 0; i < ints.length; i += ScoreLayout.glyphFields)
+        (ints[i], floats[i + 4]),
+    };
+  }
+
+  static Set<_TextKey> _textsOf(ScoreLayout layout) {
+    final (:ints, :floats) = layout.texts;
+    return {
+      for (var i = 0; i < ints.length; i += ScoreLayout.textFields)
+        (
+          layout.textOf(i ~/ ScoreLayout.textFields),
+          ints[i + 1],
+          floats[i + 7],
+        ),
+    };
+  }
 }
 
 /// Puts things in rows on one image.
@@ -515,7 +548,7 @@ class _ItemPainter {
     final i = item * ScoreLayout.glyphFields;
     if (isOutside(_Runs.glyphReach(floats, i))) return;
     final x = floats[i + 2];
-    final key = _Sheet.glyphKey(ints[i], floats[i + 4]);
+    final _SignKey key = (ints[i], floats[i + 4]);
     if (_fromSheet(key, x, floats[i + 3], ints[i + 1])) return;
     _paintGlyph(
       canvas,
@@ -579,7 +612,7 @@ class _ItemPainter {
     if (isOutside(_Runs.textReach(floats, i))) return;
     final x = floats[i + 4];
     final text = layout.textOf(item);
-    final key = _Sheet.textKey(text, ints[i + 1], floats[i + 7]);
+    final _TextKey key = (text, ints[i + 1], floats[i + 7]);
     if (_fromSheet(key, x, floats[i + 5], ints[i])) return;
     final p = texts.paragraph(
       text,
