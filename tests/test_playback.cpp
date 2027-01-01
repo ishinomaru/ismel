@@ -521,6 +521,23 @@ void json() {
   CHECK_EQ(count(j, "\"tones\":[0,72,0.5,0.5,0,0,0,-1]"), 1);
   CHECK_EQ(count(j, "\"program\":null"), 1);
   CHECK_EQ(count(j, "\"flow\":[{}]"), 1);
+
+  // Numbers, as short as they can be and no shorter.
+  const auto bpm = [](double value) {
+    Playback one;
+    one.tempos.push_back({0, Rational(0), value});
+    const auto text = one.toJson();
+    const auto from = text.find("\"bpm\":") + 6;
+    return text.substr(from, text.find('}', from) - from);
+  };
+  CHECK_EQ(bpm(120), "120");
+  CHECK_EQ(bpm(0.1), "0.1");
+  CHECK_EQ(bpm(-0.375), "-0.375");
+  CHECK_EQ(bpm(66.05), "66.05");
+  CHECK_EQ(bpm(1e-9), "0.000000001");
+  for (const double v : {1 / 3.0, 1e-10, 0.9999999999, 1234567.25}) {
+    CHECK_EQ(std::stod(bpm(v)), v);
+  }
 }
 
 }  // namespace

@@ -26,8 +26,9 @@ version may change the API.
 - `ScoreView` draws signs and texts in one call, from an image that has each once. `ScorePainter.pixelRatio` does so for a painter of one's own.
 - A `Score` takes half the memory.
 - Faster: transposing takes a bit more than half the time, reading and writing two
-  thirds, laying out four fifths, and a piece of an endless score is drawn without
-  a look at all of it.
+  thirds, laying out and `playback()` three quarters, a piece of an endless score
+  is drawn without a look at all of it, and the first frame after an edit without
+  another image of the signs and texts.
 - `ismel_glyph_box`.
 - The names of parts may have several lines.
 - Drawn: the blank space of `<measure-distance>` within a system, with the clef

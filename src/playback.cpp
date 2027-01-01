@@ -832,6 +832,16 @@ class Json {
     if (std::abs(v) < 1e6 && v == std::trunc(v)) {
       return value(static_cast<int>(v));
     }
+    // So are those of few digits, as most other lengths are.
+    constexpr std::int64_t kOne = 1'000'000'000;
+    const double scaled = std::round(v * kOne);
+    if (std::abs(v) < 1e6 && scaled / kOne == v) {
+      const auto digits = std::to_string(
+          kOne + std::abs(static_cast<std::int64_t>(scaled)) % kOne);
+      return raw((v < 0 ? "-" : "") +
+                 std::to_string(static_cast<int>(std::abs(v))) + '.' +
+                 digits.substr(1, digits.find_last_not_of('0')));
+    }
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%.17g", v);
     // Whatever the locale.
