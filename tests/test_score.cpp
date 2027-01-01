@@ -191,6 +191,40 @@ void forwards() {
            "1/4");
 }
 
+/// The children of a note in no order, and the first of two counts.
+void anyOrder() {
+  const auto s = score({
+      "<note><staff>2</staff><lyric><text>a</text></lyric><dot/>"
+      "<type>quarter</type><voice>3</voice><duration>3</duration>"
+      "<notations><tied type=\"start\"/></notations>"
+      "<pitch><step>D</step><octave>5</octave></pitch>"
+      "<duration>1</duration><voice>4</voice><dot/>"
+      "<lyric number=\"2\"><text>b</text></lyric></note>"});
+  const Note& n = s.notes()[0];
+  CHECK_EQ(n.staff, 2);
+  CHECK_EQ(n.voice, "3");
+  CHECK_EQ(n.duration.toString(), "3/8");
+  CHECK(n.notatedLength && n.notatedLength->toString() == "7/16");
+  CHECK(n.pitch && n.pitch->midi() == 74);
+  CHECK(n.tieStart && !n.tieStop);
+  CHECK_EQ(n.lyrics.size(), 2u);
+  CHECK_EQ(n.lyrics[1].text, "b");
+}
+
+void addedBeats() {
+  const auto lengthOf = [](const std::string& beats) {
+    ismel::TimeSignature t;
+    t.groups.push_back({beats, 8});
+    const auto length = t.length();
+    return length ? length->toString() : "none";
+  };
+  CHECK_EQ(lengthOf(" 2 + 2 + 3 "), "7/8");
+  CHECK_EQ(lengthOf("3+"), "3/8");
+  CHECK_EQ(lengthOf("+3"), "none");
+  CHECK_EQ(lengthOf("3++2"), "none");
+  CHECK_EQ(lengthOf("3+x"), "none");
+}
+
 void decimals() {
   const auto read = [](std::initializer_list<const char*> values,
                        const std::string& before = "") {
@@ -485,6 +519,8 @@ int main() {
   forwards();
   decimals();
   lyrics();
+  anyOrder();
+  addedBeats();
   tiesLink();
   refusals();
   writing();

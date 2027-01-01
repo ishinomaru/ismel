@@ -62,6 +62,16 @@ struct Score::Impl {
   void linkTies();
 };
 
+/// The children of a <note>, found in one go: to ask for one by name goes
+/// through them all. Of several with a name it is the first.
+struct NoteParts {
+  explicit NoteParts(pugi::xml_node note);
+
+  pugi::xml_node grace, chord, cue, pitch, unpitched, rest, duration, tie,
+      voice, type, dot, accidental, timeModification, stem, notehead, staff,
+      beam, notations, lyric;
+};
+
 /// Whether two notes of a part are in one line of music.
 bool sameLine(const Note& a, const Note& b);
 
@@ -94,14 +104,11 @@ bool isPrinted(pugi::xml_node e);
 /// The <staff> that `e` is written to.
 int staffOf(pugi::xml_node e);
 
-/// A <duration> in whole notes.
-Rational spanOf(pugi::xml_node e, const Rational& divisions);
+/// What a <duration> says, in whole notes.
+Rational spanOf(pugi::xml_node duration, const Rational& divisions);
 
-/// The length a <type>, its <dot>s and <time-modification> show.
-std::optional<Rational> notatedLength(pugi::xml_node note);
-
-/// The <time-modification> ratio, normal over actual; 1 without one.
-Rational tupletRatio(pugi::xml_node note);
+/// What a <time-modification> says, normal over actual; 1 without one.
+Rational tupletRatio(pugi::xml_node timeModification);
 
 struct NoteValue {
   const char* type;
@@ -112,8 +119,8 @@ const std::vector<NoteValue>& noteValues();
 /// Which of them a <type> is.
 std::optional<size_t> noteValueIndex(std::string_view type);
 
-/// How many children called `name` a note has: its <dot>s.
-int countOf(pugi::xml_node e, const char* name);
+/// How many there are like `first`, such as the <dot>s of a note, with it.
+int countFrom(pugi::xml_node first);
 /// `length` with so many dots, no more than 30.
 Rational dotted(const Rational& length, int dots);
 

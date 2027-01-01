@@ -71,11 +71,10 @@ ClefSign clefSign(const std::string& sign, int line, int octave) {
   return s;
 }
 
-const Glyph* headGlyph(xml_node note, int type) {
+const Glyph* headGlyph(xml_node notehead, int type) {
   using namespace glyphs;
-  const auto head = trimmedText(note.child("notehead"));
-  const std::string_view filled =
-      attributeOf(note.child("notehead"), "filled");
+  const auto head = trimmedText(notehead);
+  const std::string_view filled = attributeOf(notehead, "filled");
   if (filled == "yes") type = kQuarter;
   if (filled == "no") type = std::min<int>(type, kHalf);
   const auto pick = [&](const Glyph& whole, const Glyph& half,
@@ -121,12 +120,12 @@ struct Value {
 
 /// What to draw a note as: its written value, or without one the longest that
 /// fits in its length.
-Value valueOf(xml_node note, const Rational& duration) {
-  if (const auto type = noteValueIndex(trimmedText(note.child("type")))) {
-    return {static_cast<int>(*type), std::min(countOf(note, "dot"), 4)};
+Value valueOf(const NoteParts& note, const Rational& duration) {
+  if (const auto type = noteValueIndex(trimmedText(note.type))) {
+    return {static_cast<int>(*type), std::min(countFrom(note.dot), 4)};
   }
   const auto& values = noteValues();
-  const Rational ratio = tupletRatio(note);
+  const Rational ratio = tupletRatio(note.timeModification);
   const Rational length =
       duration * Rational(ratio.denominator(), ratio.numerator());
   for (size_t i = 0; i < values.size(); ++i) {
@@ -1020,7 +1019,7 @@ class Reader {
       if (hidden_[staff][m]) continue;
       out_.blank[staff][m] = 0;
       if (!n.printed) continue;
-      const xml_node e = s_.elements[i];
+      const NoteParts e(s_.elements[i]);
       const auto before = current.find(staff);
       if (before != current.end()) {
         addHead(out_.chords[before->second], n, e);
@@ -1029,7 +1028,7 @@ class Reader {
       }
       const int index = static_cast<int>(out_.chords.size());
       current[staff] = index;
-      out_.chords.push_back(chordFrom(n, e, staff));
+      readChord(out_.chords.emplace_back(), n, e, staff);
       out_.chordOfNote[i] = index;
       out_.chordsOn[staff][static_cast<size_t>(n.measure)].push_back(index);
       if (n.isGrace) {
@@ -1139,12 +1138,6 @@ class Reader {
     return std::clamp(strokesOf(tremolo), 1, 5);
   }
 
-  /// 1 or -1, or 0 if the file does not say.
-  static int writtenStem(xml_node note) {
-    const auto stem = trimmedText(note.child("stem"));
-    return stem == "up" ? 1 : stem == "down" ? -1 : 0;
-  }
-
   void crossBeam(std::vector<int> group, int strokes) {
     CrossBeam b;
     b.upper = b.lower = out_.chords[group[0]].staff;
@@ -1178,8 +1171,7 @@ class Reader {
     out_.crossBeams.push_back(std::move(b));
   }
 
-  Chord chordFrom(const Note& n, xml_node e, int staff) {
-    Chord c;
+  void readChord(Chord& c, const Note& n, const NoteParts& e, int staff) {
     c.measure = static_cast<size_t>(n.measure);
     c.staff = staff;
     c.layer = n.layer;
@@ -1188,7 +1180,7 @@ class Reader {
     c.isRest = n.isRest;
     c.isGrace = n.isGrace;
     c.onTab = out_.staves[staff].isTab;
-    c.slash = attributeOf(e.child("grace"), "slash") == "yes";
+    c.slash = attributeOf(e.grace, "slash") == "yes";
     c.scale = n.isGrace || n.isCue ? kSmall : 1;
     const Value value = valueOf(e, n.duration);
     c.type = value.type;
@@ -1200,10 +1192,11 @@ class Reader {
       c.dots = 0;
     }
     c.flags = std::max(0, c.type - kQuarter);
+    const auto stem = trimmedText(e.stem);
     c.hasStem = !c.isRest && c.type >= (c.onTab ? kQuarter + 1 : kHalf) &&
-                trimmedText(e.child("stem")) != "none";
-    c.writtenDirection = writtenStem(e);
-    for (const auto b : e.children("beam")) {
+                stem != "none";
+    c.writtenDirection = stem == "up" ? 1 : stem == "down" ? -1 : 0;
+    for (auto b = e.beam; b; b = b.next_sibling("beam")) {
       const int number = b.attribute("number").as_int(1);
       if (number < 1 || number > static_cast<int>(c.beams.size())) continue;
       const auto text = trimmedText(b);
@@ -1215,47 +1208,53 @@ class Reader {
                                                       : BeamPart::none;
     }
     addHead(c, n, e);
-    return c;
   }
 
   /// A rest that is as long as its measure may still be one of its own value, as
   /// in a pickup.
-  bool fillsMeasure(const Note& n, xml_node e) const {
-    if (attributeOf(e.child("rest"), "measure") == "yes") return true;
+  bool fillsMeasure(const Note& n, const NoteParts& e) const {
+    if (attributeOf(e.rest, "measure") == "yes") return true;
     const auto m = static_cast<size_t>(n.measure);
     if (!n.onset.isZero() || n.duration != s_.measureLengths[m]) return false;
-    const auto type = trimmedText(e.child("type"));
+    const auto type = trimmedText(e.type);
     if (type.empty() || type == "whole") return true;
     const auto& time =
         s_.parts[static_cast<size_t>(n.part)].measures[m].attributes.time;
     return time && time->length() == n.duration;
   }
 
-  void addHead(Chord& c, const Note& n, xml_node e) {
+  void addHead(Chord& c, const Note& n, const NoteParts& e) {
+    const auto marks = marksFrom(e.notations);
     c.notes.push_back(n.id);
     Head h;
     h.id = n.id;
-    h.glyph = n.isRest ? restGlyph(c.type) : headGlyph(e, c.type);
+    h.glyph = n.isRest ? restGlyph(c.type) : headGlyph(e.notehead, c.type);
     h.step = n.isRest ? restStep(c.staff) : stepFor(n, c.staff);
     if (c.onTab && !n.isRest) {
-      readFret(c, h, e);
-    } else if (const auto head = e.child("notehead")) {
-      h.shown = trimmedText(head) != "none";
-      if (h.shown && attributeOf(head, "parentheses") == "yes") h.around = '(';
+      readFret(c, h, e.notehead, marks);
+    } else if (e.notehead) {
+      h.shown = trimmedText(e.notehead) != "none";
+      if (h.shown && attributeOf(e.notehead, "parentheses") == "yes") {
+        h.around = '(';
+      }
     }
-    for (const auto notations : e.children("notations")) {
-      for (const auto t : notations.children("tied")) {
-        if (typeOf(t) == std::string_view("let-ring")) h.letsRing = true;
+    if (e.accidental && isPrinted(e.accidental)) {
+      h.asksSign = true;
+      h.asksParens = attributeOf(e.accidental, "parentheses") == "yes" ||
+                     attributeOf(e.accidental, "cautionary") == "yes";
+    }
+    for (const auto m : marks) {
+      const std::string_view name = m.name();
+      if (name == "tied" && typeOf(m) == std::string_view("let-ring")) {
+        h.letsRing = true;
       }
-      if (notations.child("non-arpeggiate")) {
-        h.isBracketed = c.hasBracket = true;
-      }
+      if (name == "non-arpeggiate") h.isBracketed = c.hasBracket = true;
     }
     const auto at = std::upper_bound(
         c.heads.begin(), c.heads.end(), h,
         [](const Head& a, const Head& b) { return a.step < b.step; });
     c.heads.insert(at, h);
-    for (const auto m : marksOf(e)) {
+    for (const auto m : marks) {
       if (std::strcmp(m.name(), "dynamics") == 0) {
         readDynamics(c, m);
       } else {
@@ -1283,13 +1282,13 @@ class Reader {
 
   /// The place and text of a note on a tablature. Without a fret its text
   /// stays empty for findFrets(), and without a string its step below 0.
-  void readFret(const Chord& c, Head& h, xml_node e) const {
+  void readFret(const Chord& c, Head& h, xml_node head,
+                const std::vector<xml_node>& marks) const {
     h.glyph = &glyphs::noteheadBlack;
     h.step = -1;
-    const auto head = e.child("notehead");
     const auto shape = trimmedText(head);
     bool harmonic = false;
-    for (const auto m : marksOf(e)) {
+    for (const auto m : marks) {
       const std::string_view name = m.name();
       if (name == "string") {
         const int string = intOf(m).value_or(0);
@@ -1882,17 +1881,14 @@ class Reader {
         const auto place =
             now.emplace(diatonicOf(*n.pitch), key[n.pitch->step - 'A']).first;
         const bool differs = std::abs(place->second - n.pitch->alter) > 0.01;
-        const auto sign = s_.elements[h.id].child("accidental");
-        const bool asked = sign && attributeOf(sign, "print-object") != "no";
         // A tie over the bar line carries the accidental to its end, and no
         // further.
         const bool carried = n.tiedFrom != kNoNote &&
                              s_.notes[n.tiedFrom].measure != n.measure;
-        if (carried && !asked) continue;
-        if (differs || asked) {
+        if (carried && !h.asksSign) continue;
+        if (differs || h.asksSign) {
           h.accidental = accidentalFor(n.pitch->alter);
-          h.parens = !differs && (attributeOf(sign, "parentheses") == "yes" ||
-                                  attributeOf(sign, "cautionary") == "yes");
+          h.parens = !differs && h.asksParens;
         }
         place->second = n.pitch->alter;
       }

@@ -249,9 +249,8 @@ class Reader {
 
   /// A tremolo between two notes is written with a ratio, too.
   bool isInTuplet(NoteId id, bool isHalf) const {
-    const xml_node e = s_.elements[id];
-    return e.child("time-modification") &&
-           !(isHalf && tupletRatio(e) == Rational(1, 2));
+    const auto tm = s_.elements[id].child("time-modification");
+    return tm && !(isHalf && tupletRatio(tm) == Rational(1, 2));
   }
 
   void readChord(const std::vector<NoteId>& chord) {
@@ -345,7 +344,7 @@ class Reader {
              by;
     }
     const Rational value = noteValues()[*type].length;
-    Rational written = dotted(value, std::min(countOf(e, "dot"), 8));
+    Rational written = dotted(value, std::min(countFrom(e.child("dot")), 8));
     if (half) written = written * Rational(1, 2);
     const Rational stroke = std::min(value, quarter) * by;
     if (n.duration.isZero()) return stroke;
@@ -612,7 +611,7 @@ class Reader {
     const Rational beat = type ? noteValues()[*type].length : Rational(1, 4);
     const double bpm =
         *perMinute * 4 *
-        dotted(beat, countOf(metronome, "beat-unit-dot")).toDouble();
+        dotted(beat, countFrom(metronome.child("beat-unit-dot"))).toDouble();
     return std::isfinite(bpm) ? std::optional(bpm) : std::nullopt;
   }
 

@@ -25,8 +25,9 @@ version may change the API.
 - Layers of a `ScoreView` may reach over the edge of the layout.
 - `ScoreView` draws signs and texts in one call, from an image that has each once. `ScorePainter.pixelRatio` does so for a painter of one's own.
 - A `Score` takes half the memory.
-- Faster: transposing takes a bit more than half the time, reading three quarters,
-  and a piece of an endless score is drawn without a look at all of it.
+- Faster: transposing takes a bit more than half the time, reading and writing two
+  thirds, laying out four fifths, and a piece of an endless score is drawn without
+  a look at all of it.
 - `ismel_glyph_box`.
 - The names of parts may have several lines.
 - Drawn: the blank space of `<measure-distance>` within a system, with the clef

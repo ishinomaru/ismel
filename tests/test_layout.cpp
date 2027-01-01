@@ -114,6 +114,26 @@ void heads() {
   CHECK(std::abs(boxOf(l, 0).x - boxOf(l, 1).x) < 0.01);
 }
 
+/// What a note holds is found in any order, and in all of its <notations>.
+void notesInAnyOrder() {
+  const auto beamed = [](const std::string& step, const std::string& beam) {
+    return "<note><notations><articulations><staccato/></articulations>"
+           "</notations><beam number=\"1\">" + beam + "</beam>"
+           "<notations><tied type=\"let-ring\"/><technical><up-bow/>"
+           "</technical></notations><beam number=\"2\">" + beam + "</beam>"
+           "<stem>down</stem><type>16th</type><duration>1</duration>"
+           "<pitch><step>" + step + "</step><octave>4</octave></pitch></note>";
+  };
+  const auto l = layOut(
+      score({beamed("C", "begin") + beamed("D", "end") + note("C4", "2")}),
+      plain());
+  CHECK_EQ(l.beams.size(), 2u);
+  CHECK_EQ(glyphCount(l, glyphs::stringsUpBow), 2);
+  CHECK_EQ(glyphCount(l, glyphs::articStaccatoAbove) +
+               glyphCount(l, glyphs::articStaccatoBelow), 2);
+  CHECK_EQ(l.curves.size(), 2u);
+}
+
 void accidentals() {
   Options o;
   o.attributes = key(1);
@@ -128,6 +148,25 @@ void accidentals() {
   CHECK_EQ(glyphCount(l, glyphs::accidentalSharp), 3);
   // Once a measure.
   CHECK_EQ(glyphCount(l, glyphs::accidentalNatural), 2);
+
+  // One that is not needed is drawn where the file has it, unless hidden.
+  const auto asked = [&](const std::string& how) {
+    N n = note("F#4", "4", "half");
+    n.afterType = "<accidental" + how + ">sharp</accidental>";
+    const auto out = layOut(score({std::string(n)}, o), plain());
+    return std::pair(glyphCount(out, glyphs::accidentalSharp) - 1,
+                     glyphCount(out, glyphs::accidentalParensLeft));
+  };
+  CHECK(asked("") == std::pair(1, 0));
+  CHECK(asked(" cautionary=\"yes\"") == std::pair(1, 1));
+  CHECK(asked(" parentheses=\"yes\"") == std::pair(1, 1));
+  CHECK(asked(" print-object=\"no\"") == std::pair(0, 0));
+
+  // That of a grace note stands clear of its head, too.
+  const auto g = layOut(score({note("D#5", "", "eighth") + note("C5", "4", "half")}),
+                        plain());
+  const auto onGrace = glyphsOf(g, glyphs::accidentalSharp);
+  CHECK(onGrace.size() == 1 && onGrace[0].x < boxOf(g, 0).x - 0.5);
 
   // A tied note keeps the accidental over the bar line without another.
   const auto t = layOut(score({tied(note("C#5", "4", "half"), "start"),
@@ -3003,6 +3042,7 @@ int main(int argc, char** argv) {
   chords();
   rests();
   tremolos();
+  notesInAnyOrder();
   accidentals();
   signs();
   edges();

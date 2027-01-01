@@ -20,8 +20,12 @@ bool goesOverBars(const char* name) {
 }
 
 std::vector<xml_node> marksOf(xml_node note) {
+  return marksFrom(note.child("notations"));
+}
+
+std::vector<xml_node> marksFrom(xml_node notations) {
   std::vector<xml_node> out;
-  for (const auto notations : note.children("notations")) {
+  for (; notations; notations = notations.next_sibling("notations")) {
     for (const auto c : notations.children()) {
       if (c.type() != pugi::node_element) continue;
       if (!isOneOf(c.name(), {"ornaments", "technical", "articulations"})) {

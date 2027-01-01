@@ -186,7 +186,7 @@ bool chordHasKey(const Impl& s, NoteId id, int key, NoteId except) {
 void unhalve(xml_node note) {
   auto type = note.child("type");
   auto tm = note.child("time-modification");
-  const Rational ratio = tupletRatio(note) * Rational(2);
+  const Rational ratio = tupletRatio(tm) * Rational(2);
   if (!type || !tm || ratio > Rational(1)) return;
   const auto value = noteValueIndex(trimmedText(type));
   if (!value || *value + 1 >= noteValues().size()) return;
@@ -492,7 +492,7 @@ EditResult Score::restToNote(NoteId id, const Pitch& pitch) {
       std::strcmp(e.child("rest").attribute("measure").value(), "yes") == 0 ||
       (n.onset.isZero() && n.duration == s.measureLengths[n.measure]);
   if (!n.notatedLength || (fills && *n.notatedLength != n.duration)) {
-    const Rational ratio = tupletRatio(e);
+    const Rational ratio = tupletRatio(e.child("time-modification"));
     const auto value =
         noteValueOf(n.duration * Rational(ratio.denominator(),
                                           ratio.numerator()));

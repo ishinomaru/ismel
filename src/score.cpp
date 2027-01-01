@@ -226,6 +226,14 @@ Lyric lyricOf(pugi::xml_node e) {
   return l;
 }
 
+/// The length a <type>, its <dot>s and <time-modification> show.
+std::optional<Rational> notatedLength(const NoteParts& note) {
+  const auto type = noteValueIndex(trimmedText(note.type));
+  if (!type) return std::nullopt;
+  return dotted(noteValues()[*type].length, countFrom(note.dot)) *
+         tupletRatio(note.timeModification);
+}
+
 /// Gives each note its layer, and moves the grace notes that end a layer in
 /// the measure onto the principal note before them.
 ///
@@ -454,9 +462,10 @@ std::optional<size_t> noteValueIndex(std::string_view type) {
   return static_cast<size_t>(found - values.begin());
 }
 
-int countOf(pugi::xml_node e, const char* name) {
-  const auto all = e.children(name);
-  return static_cast<int>(std::distance(all.begin(), all.end()));
+int countFrom(pugi::xml_node first) {
+  int count = 0;
+  for (auto e = first; e; e = e.next_sibling(first.name())) ++count;
+  return count;
 }
 
 Rational dotted(const Rational& length, int dots) {
@@ -469,25 +478,57 @@ int floorMod(int a, int b) { return (a % b + b) % b; }
 
 int staffOf(pugi::xml_node e) { return intOf(e.child("staff")).value_or(1); }
 
-Rational spanOf(pugi::xml_node e, const Rational& divisions) {
-  const auto d = parseDecimal(trimmedText(e.child("duration")));
+NoteParts::NoteParts(pugi::xml_node note) {
+  // In the order that a file has them: the next is a few further on.
+  static constexpr std::pair<std::string_view, pugi::xml_node NoteParts::*>
+      kParts[] = {
+          {"grace", &NoteParts::grace},
+          {"cue", &NoteParts::cue},
+          {"chord", &NoteParts::chord},
+          {"pitch", &NoteParts::pitch},
+          {"unpitched", &NoteParts::unpitched},
+          {"rest", &NoteParts::rest},
+          {"duration", &NoteParts::duration},
+          {"tie", &NoteParts::tie},
+          {"voice", &NoteParts::voice},
+          {"type", &NoteParts::type},
+          {"dot", &NoteParts::dot},
+          {"accidental", &NoteParts::accidental},
+          {"time-modification", &NoteParts::timeModification},
+          {"stem", &NoteParts::stem},
+          {"notehead", &NoteParts::notehead},
+          {"staff", &NoteParts::staff},
+          {"beam", &NoteParts::beam},
+          {"notations", &NoteParts::notations},
+          {"lyric", &NoteParts::lyric},
+  };
+  constexpr size_t kCount = std::size(kParts);
+  size_t at = 0;
+  for (const auto e : note.children()) {
+    const std::string_view name = e.name();
+    for (size_t k = 0; k < kCount; ++k) {
+      const size_t i = (at + k) % kCount;
+      if (name != kParts[i].first) continue;
+      auto& part = this->*kParts[i].second;
+      if (!part) part = e;
+      at = i;
+      break;
+    }
+  }
+}
+
+Rational spanOf(pugi::xml_node duration, const Rational& divisions) {
+  const auto d = parseDecimal(trimmedText(duration));
   if (!d || *d <= Rational(0)) return Rational(0);
   return inWholeNotes(*d, divisions);
 }
 
-Rational tupletRatio(pugi::xml_node note) {
-  const auto tm = note.child("time-modification");
-  const auto actual = intOf(tm.child("actual-notes"));
-  const auto normal = intOf(tm.child("normal-notes"));
+Rational tupletRatio(pugi::xml_node timeModification) {
+  if (!timeModification) return Rational(1);
+  const auto actual = intOf(timeModification.child("actual-notes"));
+  const auto normal = intOf(timeModification.child("normal-notes"));
   if (!actual || !normal || *actual <= 0 || *normal <= 0) return Rational(1);
   return Rational(*normal, *actual);
-}
-
-std::optional<Rational> notatedLength(pugi::xml_node note) {
-  const auto type = noteValueIndex(trimmedText(note.child("type")));
-  if (!type) return std::nullopt;
-  return dotted(noteValues()[*type].length, countOf(note, "dot")) *
-         tupletRatio(note);
 }
 
 int Pitch::midi() const {
@@ -856,57 +897,45 @@ void Score::Impl::read() {
           n.measure = static_cast<int>(index);
           // <tie> is the sound and <tied> the drawing; some exports (KAWAI
           // ScoreMaker) write only <tied>.
-          const auto readTie = [&](pugi::xml_node t) {
-            const std::string_view type = t.attribute("type").value();
-            if (type == "start") n.tieStart = true;
-            if (type == "stop") n.tieStop = true;
-          };
-          // In one go: to ask for a child by name goes through all of them.
-          pugi::xml_node pitch, rest, unpitched, voiced;
-          for (const auto x : c.children()) {
-            const std::string_view is = x.name();
-            if (is == "chord") {
-              n.isChord = true;
-            } else if (is == "grace") {
-              n.isGrace = true;
-            } else if (is == "cue") {
-              n.isCue = true;
-            } else if (is == "rest") {
-              if (!rest) rest = x;
-            } else if (is == "pitch") {
-              if (!pitch) pitch = x;
-            } else if (is == "unpitched") {
-              if (!unpitched) unpitched = x;
-            } else if (is == "voice") {
-              if (!voiced) voiced = x;
-            } else if (is == "tie") {
-              readTie(x);
-            } else if (is == "notations") {
-              for (const auto t : x.children("tied")) readTie(t);
-            } else if (is == "lyric") {
-              n.lyrics.push_back(lyricOf(x));
+          const auto readTies = [&](pugi::xml_node first) {
+            for (auto t = first; t; t = t.next_sibling(first.name())) {
+              const std::string_view type = t.attribute("type").value();
+              if (type == "start") n.tieStart = true;
+              if (type == "stop") n.tieStop = true;
             }
+          };
+          const NoteParts has(c);
+          readTies(has.tie);
+          for (auto x = has.notations; x; x = x.next_sibling("notations")) {
+            readTies(x.child("tied"));
           }
-          n.isRest = static_cast<bool>(rest);
+          for (auto x = has.lyric; x; x = x.next_sibling("lyric")) {
+            n.lyrics.push_back(lyricOf(x));
+          }
+          n.isChord = static_cast<bool>(has.chord);
+          n.isGrace = static_cast<bool>(has.grace);
+          n.isCue = static_cast<bool>(has.cue);
+          n.isRest = static_cast<bool>(has.rest);
           n.printed = isPrinted(c);
-          n.duration = n.isGrace ? Rational(0) : spanOf(c, attrs.divisions);
-          n.notatedLength = ismel::notatedLength(c);
+          n.duration =
+              n.isGrace ? Rational(0) : spanOf(has.duration, attrs.divisions);
+          n.notatedLength = notatedLength(has);
           if (!n.isChord) {
             lastOnset = pos;
             pos += n.duration;
           }
           n.onset = lastOnset;
           if (n.onset + n.duration > end) end = n.onset + n.duration;
-          n.staff = staffOf(c);
-          n.pitch = pitchOf(pitch, "step", "octave");
-          n.displayPitch = pitchOf(n.isRest ? rest : unpitched, "display-step",
-                                   "display-octave");
+          n.staff = intOf(has.staff).value_or(1);
+          n.pitch = pitchOf(has.pitch, "step", "octave");
+          n.displayPitch = pitchOf(n.isRest ? has.rest : has.unpitched,
+                                   "display-step", "display-octave");
           if (n.pitch) n.soundingKey = n.pitch->midi();
           // A grace note is before a change that it takes no time to reach.
           if (n.pitch && n.isGrace && !*inPitches) {
             *n.soundingKey += attrs.transposeFor(n.staff);
           }
-          const auto voice = trimmedText(voiced);
+          const auto voice = trimmedText(has.voice);
           n.voice = voice.empty() ? "1" : voice;
           layers.add(n,
                      voice.empty() ? "b" + std::to_string(segment)
@@ -937,10 +966,10 @@ void Score::Impl::read() {
           if (placed) forwardTo.reset();
           countForward();
           ++segment;
-          pos -= spanOf(c, attrs.divisions);
+          pos -= spanOf(c.child("duration"), attrs.divisions);
           if (pos.isNegative()) pos = Rational(0);
         } else if (name == "forward") {
-          pos += spanOf(c, attrs.divisions);
+          pos += spanOf(c.child("duration"), attrs.divisions);
           forwardTo = pos;
           placed = false;
         } else if (name == "sound") {

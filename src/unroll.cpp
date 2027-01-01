@@ -589,7 +589,7 @@ std::string offsetToEnd(xml_node measure, xml_node at, const Rational& length,
         (name != "note" || c.child("chord") || c.child("grace"))) {
       continue;
     }
-    const Rational span = spanOf(c, perQuarter);
+    const Rational span = spanOf(c.child("duration"), perQuarter);
     if (isBack) {
       pos -= span;
       if (pos.isNegative()) pos = Rational(0);

@@ -46,6 +46,8 @@ struct Head {
   const Glyph* glyph = nullptr;
   /// On a tablature: what stands on the string in place of the glyph.
   std::string fret;
+  /// The file shows an accidental, and that in parentheses or as cautionary.
+  bool asksSign = false, asksParens = false;
   char around = 0;   // The bracket it is in: '(', or '<' for a fret.
   double width = 0;  // Of the fret.
   std::vector<Bend> bends;

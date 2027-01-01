@@ -32,6 +32,8 @@ inline constexpr Names kLines = {"wedge", "octave-shift", "pedal", "dashes",
 /// The elements inside the <notations> of `note`: the notations themselves,
 /// and those grouped in <ornaments>, <technical> or <articulations>.
 std::vector<pugi::xml_node> marksOf(pugi::xml_node note);
+/// The same, from its first <notations>.
+std::vector<pugi::xml_node> marksFrom(pugi::xml_node notations);
 
 std::string_view attributeOf(pugi::xml_node e, const char* name);
 const char* typeOf(pugi::xml_node e);
