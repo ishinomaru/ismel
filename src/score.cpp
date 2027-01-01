@@ -8,7 +8,6 @@
 #include <limits>
 #include <map>
 #include <new>
-#include <sstream>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -370,10 +369,12 @@ struct StringWriter : pugi::xml_writer {
 }  // namespace
 
 std::string_view trim(std::string_view s) {
-  const char* const space = " \t\r\n";
-  const auto from = s.find_first_not_of(space);
-  if (from == std::string_view::npos) return {};
-  return s.substr(from, s.find_last_not_of(space) - from + 1);
+  const auto isSpace = [](char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+  };
+  while (!s.empty() && isSpace(s.front())) s.remove_prefix(1);
+  while (!s.empty() && isSpace(s.back())) s.remove_suffix(1);
+  return s;
 }
 
 std::string rawText(pugi::xml_node e) {
@@ -506,12 +507,12 @@ std::optional<Rational> TimeSignature::length() const {
   if (groups.empty()) return std::nullopt;
   Rational sum;
   for (const Group& g : groups) {
-    std::stringstream parts(g.beats);
-    std::string beats;
-    while (std::getline(parts, beats, '+')) {
-      const auto n = toInt(beats);
+    for (std::string_view rest = g.beats; !rest.empty();) {
+      const size_t plus = std::min(rest.find('+'), rest.size());
+      const auto n = toInt(rest.substr(0, plus));
       if (!n || *n <= 0) return std::nullopt;
       sum += Rational(*n, g.beatType);
+      rest.remove_prefix(std::min(plus + 1, rest.size()));
     }
   }
   return sum;
@@ -570,16 +571,12 @@ int Attributes::transposeFor(int staff) const {
 std::vector<std::optional<size_t>> Score::Impl::firstEndings() const {
   // Often written in the first part only.
   std::vector<bool> starts(measureLengths.size()), stops(starts);
-  for (const auto pe : document.document_element().children("part")) {
-    size_t i = 0;
-    for (const auto me : pe.children("measure")) {
-      for (const auto b : me.children("barline")) {
-        const std::string_view type = b.child("ending").attribute("type").value();
-        if (type == "start") starts[i] = true;
-        if (type == "stop" || type == "discontinue") stops[i] = true;
-      }
-      ++i;
-    }
+  for (const Other& o : others) {
+    if (o.element.name() != std::string_view("barline")) continue;
+    const std::string_view type =
+        o.element.child("ending").attribute("type").value();
+    if (type == "start") starts[o.measure] = true;
+    if (type == "stop" || type == "discontinue") stops[o.measure] = true;
   }
   std::vector<std::optional<size_t>> out(starts.size());
   std::optional<size_t> first;
@@ -711,6 +708,11 @@ void Score::Impl::linkTies() {
         }
       }
     }
+  }
+  if (std::all_of(stops.begin(), stops.end(), [&](const auto& stop) {
+        return notes[stop.second].tiedFrom != kNoNote;
+      })) {
+    return;
   }
   const auto previous = previousInLine();
   for (const auto& [key, id] : stops) {
