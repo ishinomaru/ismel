@@ -480,7 +480,7 @@ int staffOf(pugi::xml_node e) { return intOf(e.child("staff")).value_or(1); }
 
 NoteParts::NoteParts(pugi::xml_node note) {
   // In the order that a file has them: the next is a few further on.
-  static constexpr std::pair<std::string_view, pugi::xml_node NoteParts::*>
+  static constexpr std::pair<const char*, pugi::xml_node NoteParts::*>
       kParts[] = {
           {"grace", &NoteParts::grace},
           {"cue", &NoteParts::cue},
@@ -505,13 +505,13 @@ NoteParts::NoteParts(pugi::xml_node note) {
   constexpr size_t kCount = std::size(kParts);
   size_t at = 0;
   for (const auto e : note.children()) {
-    const std::string_view name = e.name();
-    for (size_t k = 0; k < kCount; ++k) {
-      const size_t i = (at + k) % kCount;
-      if (name != kParts[i].first) continue;
-      auto& part = this->*kParts[i].second;
-      if (!part) part = e;
-      at = i;
+    // The space between the lines of a file, too, is a child.
+    if (e.type() != pugi::node_element) continue;
+    const char* const name = e.name();
+    for (size_t k = 0; k < kCount; ++k, at = at + 1 < kCount ? at + 1 : 0) {
+      const auto& [is, member] = kParts[at];
+      if (*name != *is || std::strcmp(name, is) != 0) continue;
+      if (!(this->*member)) this->*member = e;
       break;
     }
   }
