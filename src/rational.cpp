@@ -23,7 +23,9 @@ std::optional<int64_t> checkedMul(int64_t a, int64_t b) {
   if (a == 0 || b == 0) return 0;
   const int64_t x = a < 0 ? -a : a;
   const int64_t y = b < 0 ? -b : b;
-  if (x > kMax / y) return std::nullopt;
+  // To divide takes longer than all the rest.
+  constexpr int64_t kSmall = int64_t{1} << 31;
+  if ((x >= kSmall || y >= kSmall) && x > kMax / y) return std::nullopt;
   return a * b;
 }
 
@@ -99,14 +101,9 @@ Rational operator*(const Rational& a, const Rational& b) {
 int Rational::compare(const Rational& a, const Rational& b) {
   if (a.den_ == b.den_) return a.num_ < b.num_ ? -1 : a.num_ > b.num_;
   if (a.isNegative() != b.isNegative()) return a.isNegative() ? -1 : 1;
-  const auto isSmall = [](const Rational& r) {
-    constexpr int64_t kSmall = int64_t{1} << 31;
-    return r.num_ < kSmall && r.num_ > -kSmall && r.den_ < kSmall;
-  };
-  if (isSmall(a) && isSmall(b)) {
-    const int64_t x = a.num_ * b.den_, y = b.num_ * a.den_;
-    return x < y ? -1 : x > y;
-  }
+  const auto x = checkedMul(a.num_, b.den_);
+  const auto y = checkedMul(b.num_, a.den_);
+  if (x && y) return *x < *y ? -1 : *x > *y;
   // Both have the same sign: walk the continued fractions, which never
   // multiplies.
   int64_t an = a.num_ < 0 ? -a.num_ : a.num_;
