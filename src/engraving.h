@@ -347,6 +347,14 @@ struct MeasureInfo {
   bool goesOn = false;
 };
 
+/// Adds to a list that will have a few: to grow from one takes a new piece of
+/// memory for each of the first.
+template <typename T>
+void addTo(std::vector<T>& list, T item) {
+  if (list.capacity() == 0) list.reserve(8);
+  list.push_back(std::move(item));
+}
+
 /// A score as it will be drawn, but for where: its notes gathered in chords,
 /// and what is written about them.
 struct Engraving {

@@ -999,7 +999,7 @@ class Reader {
     findRepeats();
     std::pair<int, int> measure{-1, -1};
     // The chord being read, by staff.
-    std::map<int, int> current;
+    std::vector<std::pair<int, int>> current;
     const auto join = [&] {
       if (current.size() > 1) spread(current);
       current.clear();
@@ -1020,17 +1020,19 @@ class Reader {
       out_.blank[staff][m] = 0;
       if (!n.printed) continue;
       const NoteParts e(s_.elements[i]);
-      const auto before = current.find(staff);
+      const auto before =
+          std::find_if(current.begin(), current.end(),
+                       [&](const auto& c) { return c.first == staff; });
       if (before != current.end()) {
         addHead(out_.chords[before->second], n, e);
         out_.chordOfNote[i] = before->second;
         continue;
       }
       const int index = static_cast<int>(out_.chords.size());
-      current[staff] = index;
+      current.emplace_back(staff, index);
       readChord(out_.chords.emplace_back(), n, e, staff);
       out_.chordOfNote[i] = index;
-      out_.chordsOn[staff][static_cast<size_t>(n.measure)].push_back(index);
+      addTo(out_.chordsOn[staff][m], index);
       if (n.isGrace) {
         graces[n.layer].push_back(index);
         continue;
@@ -1041,28 +1043,27 @@ class Reader {
         graces.erase(waiting);
       }
       principal[n.layer] = index;
-      out_.columns[staff][static_cast<size_t>(n.measure)].push_back(index);
+      addTo(out_.columns[staff][m], index);
     }
     join();
     settle();
   }
 
   /// One stem for a chord whose notes are on several staves, with the beams of
-  /// its first note.
-  void spread(const std::map<int, int>& byStaff) {
-    const auto first = std::min_element(
-        byStaff.begin(), byStaff.end(),
-        [](const auto& a, const auto& b) { return a.second < b.second; });
-    const Chord written = out_.chords[first->second];
-    if (!written.hasStem) return;
-    const int direction = written.writtenDirection < 0 ? -1 : 1;
+  /// its first note. They come in the order they were read.
+  void spread(std::vector<std::pair<int, int>>& byStaff) {
+    const Chord& first = out_.chords[byStaff.front().second];
+    if (!first.hasStem) return;
+    const int direction = first.writtenDirection < 0 ? -1 : 1;
+    const auto beams = first.beams;  // Which it may lose here.
+    std::sort(byStaff.begin(), byStaff.end());
     const int owner =
-        direction > 0 ? byStaff.begin()->second : byStaff.rbegin()->second;
+        direction > 0 ? byStaff.front().second : byStaff.back().second;
     for (const auto& [staff, index] : byStaff) {
       Chord& c = out_.chords[index];
       c.fixedDirection = direction;
       if (index == owner) {
-        c.beams = written.beams;
+        c.beams = beams;
       } else {
         c.beams = {};
         c.flags = 0;
@@ -1253,12 +1254,13 @@ class Reader {
     const auto at = std::upper_bound(
         c.heads.begin(), c.heads.end(), h,
         [](const Head& a, const Head& b) { return a.step < b.step; });
-    c.heads.insert(at, h);
+    const int step = h.step;
+    c.heads.insert(at, std::move(h));
     for (const auto m : marks) {
       if (std::strcmp(m.name(), "dynamics") == 0) {
         readDynamics(c, m);
       } else {
-        readMark(c, m, h.step);
+        readMark(c, m, step);
       }
     }
     for (size_t i = 0; i < n.lyrics.size(); ++i) {
@@ -1760,6 +1762,7 @@ class Reader {
       });
     }
     std::vector<int> layers;
+    layers.reserve(column.size());
     for (const int i : column) layers.push_back(out_.chords[i].layer);
     std::sort(layers.begin(), layers.end());
     layers.erase(std::unique(layers.begin(), layers.end()), layers.end());
@@ -1980,9 +1983,10 @@ class Reader {
   /// the slides into them and the arpeggios, each in one line. Leaves in
   /// `before` where graces may start.
   void placeSigns(const std::vector<int>& column) {
+    std::vector<std::pair<Chord*, Head*>> heads;
     for (size_t i = 0, end = 0; i < column.size(); i = end) {
       const Rational& onset = out_.chords[column[i]].onset;
-      std::vector<std::pair<Chord*, Head*>> heads;
+      heads.clear();
       for (; end < column.size() && out_.chords[column[end]].onset == onset;
            ++end) {
         Chord& c = out_.chords[column[end]];

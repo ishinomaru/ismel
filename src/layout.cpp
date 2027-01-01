@@ -47,7 +47,7 @@ class Skyline {
     const size_t last = bucketOf(right);
     if (last >= buckets_.size()) buckets_.resize(last + 1);
     for (size_t i = bucketOf(left); i <= last; ++i) {
-      buckets_[i].push_back({left, right, top, bottom});
+      addTo(buckets_[i], {left, right, top, bottom});
     }
   }
 
@@ -1424,6 +1424,7 @@ class Drawer {
 
   std::vector<Stem> stemsOf(const std::vector<int>& group) const {
     std::vector<Stem> stems;
+    stems.reserve(group.size());
     for (const int g : group) {
       const Chord& c = e_.chords[g];
       stems.push_back({stemX(c), nearHead(c),
