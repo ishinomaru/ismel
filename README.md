@@ -4,7 +4,10 @@
 
 A C++17 library that reads, edits and lays out MusicXML scores, for any host
 that can draw glyphs, lines and text. It reads uncompressed, partwise MusicXML;
-unpacking an `.mxl` is up to the host. A Flutter package comes with it.
+unpacking an `.mxl` is up to the host. A Flutter package comes with it, and a
+JUCE component to copy.
+
+![A score drawn by the JUCE example](examples/juce/screenshot.png)
 
 ```cpp
 #include "ismel/layout.h"
@@ -25,6 +28,7 @@ With CMake, `add_subdirectory` this folder and link to `ismel`. For Flutter, see
   the library.
 - `flutter/`: a Flutter package on the C API, with a
   [sample app](flutter/example/README.md).
+- `examples/juce/`: a [JUCE app](examples/juce/README.md) on the C++ API.
 - `flutter/fonts/`: Bravura 1.482 (SIL OFL). It is there because Flutter takes
   fonts only from inside the package. `src/glyphs.h` is made from its metadata by
   `tools/make_glyphs.py`.

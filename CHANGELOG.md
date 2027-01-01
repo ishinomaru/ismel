@@ -5,6 +5,7 @@ version may change the API.
 
 ## Unreleased
 
+- `examples/juce`: a JUCE app, with a component that draws scores.
 - `Score`: title, composer, time signatures and the exact onsets of notes, also
   from C and Dart.
 - `Playback`: a crescendo or diminuendo written as words is a wedge, and slides

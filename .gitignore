@@ -1,4 +1,5 @@
 /build/
+/examples/juce/build/
 .DS_Store
 .metadata
 **/macos/Flutter/GeneratedPluginRegistrant.swift
