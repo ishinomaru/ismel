@@ -45,7 +45,7 @@ void ScoreComponent::setScore(ismel::Score score) {
 }
 
 void ScoreComponent::setStaffSpace(float pixels) {
-  if (pixels != space_) layOut(std::nullopt, pixels);
+  layOut(std::nullopt, pixels);
 }
 
 void ScoreComponent::resized() {

@@ -11,6 +11,9 @@ cmake -S . -B build            # Downloads JUCE 9.
 cmake --build build --config Release --target IsmelExample
 ```
 
+On Linux, first install
+[what JUCE needs](https://github.com/juce-framework/JUCE/blob/master/docs/Linux%20Dependencies.md).
+
 A path given as an argument to the built program is opened.
 
 ## In your own project

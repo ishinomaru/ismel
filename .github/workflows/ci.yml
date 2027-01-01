@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype-dev libx11-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev libxrender-dev
       - run: cmake -S examples/juce -B build -DCMAKE_BUILD_TYPE=Debug
       - run: cmake --build build --config Debug --parallel --target IsmelExample
 
