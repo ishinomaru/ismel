@@ -45,6 +45,10 @@ Rational::Rational(int64_t numerator, int64_t denominator) {
   numerator = clampMin(numerator);
   denominator = clampMin(denominator);
   if (denominator == 0) denominator = 1;
+  if (denominator == 1) {
+    num_ = numerator;
+    return;
+  }
   if (denominator < 0) {
     numerator = -numerator;
     denominator = -denominator;
@@ -60,10 +64,7 @@ std::string Rational::toString() const {
 }
 
 Rational Rational::operator-() const {
-  Rational r;
-  r.num_ = -num_;
-  r.den_ = den_;
-  return r;
+  return lowest(-num_, den_);
 }
 
 Rational operator+(const Rational& a, const Rational& b) {
@@ -78,7 +79,7 @@ Rational operator+(const Rational& a, const Rational& b) {
     // All that the terms can still have in common.
     const int64_t t = std::gcd(*n, g);
     const auto d = checkedMul(a.den_ / g, b.den_ / t);
-    if (d) return Rational(*n / t, *d);
+    if (d) return Rational::lowest(*n / t, *d);
   }
   return onGrid(a.toDouble() + b.toDouble());
 }
@@ -91,13 +92,21 @@ Rational operator*(const Rational& a, const Rational& b) {
   const int64_t g2 = std::gcd(b.num_, a.den_);
   const auto n = checkedMul(a.num_ / g1, b.num_ / g2);
   const auto d = checkedMul(a.den_ / g2, b.den_ / g1);
-  if (n && d) return Rational(*n, *d);
+  if (n && d) return Rational::lowest(*n, *d);
   return onGrid(a.toDouble() * b.toDouble());
 }
 
 int Rational::compare(const Rational& a, const Rational& b) {
   if (a.den_ == b.den_) return a.num_ < b.num_ ? -1 : a.num_ > b.num_;
   if (a.isNegative() != b.isNegative()) return a.isNegative() ? -1 : 1;
+  const auto isSmall = [](const Rational& r) {
+    constexpr int64_t kSmall = int64_t{1} << 31;
+    return r.num_ < kSmall && r.num_ > -kSmall && r.den_ < kSmall;
+  };
+  if (isSmall(a) && isSmall(b)) {
+    const int64_t x = a.num_ * b.den_, y = b.num_ * a.den_;
+    return x < y ? -1 : x > y;
+  }
   // Both have the same sign: walk the continued fractions, which never
   // multiplies.
   int64_t an = a.num_ < 0 ? -a.num_ : a.num_;

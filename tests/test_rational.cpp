@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numeric>
 #include <random>
 
 #include "check.h"
@@ -67,6 +68,35 @@ void againstDoubles() {
   }
 }
 
+/// On small terms, where both can be told exactly.
+void smallTerms() {
+  const auto isExactly = [](const Rational& r, int64_t n, int64_t d) {
+    CHECK_EQ(r.numerator() * d, n * r.denominator());
+    CHECK(r.denominator() > 0);
+    CHECK_EQ(std::gcd(r.numerator(), r.denominator()), 1);
+  };
+  for (int64_t a = -12; a <= 12; ++a) {
+    for (int64_t b = 1; b <= 12; ++b) {
+      for (int64_t c = -12; c <= 12; ++c) {
+        for (int64_t d = 1; d <= 12; ++d) {
+          const Rational x(a, b), y(c, d);
+          isExactly(x + y, a * d + c * b, b * d);
+          isExactly(x * y, a * c, b * d);
+          const int64_t over = a * d - c * b;
+          CHECK_EQ(Rational::compare(x, y), over < 0 ? -1 : over > 0 ? 1 : 0);
+        }
+      }
+    }
+  }
+  // Around the largest terms that are multiplied out.
+  const int64_t edge = int64_t{1} << 31;
+  for (const int64_t n : {edge - 1, edge, edge + 1}) {
+    CHECK(Rational(n, n + 1) < Rational(n + 1, n + 2));
+    CHECK(Rational(-n, n + 1) > Rational(-n - 1, n + 2));
+    CHECK(Rational(n + 1, n) > Rational(n + 2, n + 1));
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -77,5 +107,6 @@ int main() {
   termsAndOrder();
   noOverflow();
   againstDoubles();
+  smallTerms();
   return report();
 }

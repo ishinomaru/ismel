@@ -65,6 +65,14 @@ class Rational {
   }
 
  private:
+  /// Of terms that are in lowest terms already.
+  static Rational lowest(int64_t numerator, int64_t denominator) {
+    Rational r;
+    r.num_ = numerator;
+    r.den_ = denominator;
+    return r;
+  }
+
   int64_t num_ = 0;
   int64_t den_ = 1;
 };
